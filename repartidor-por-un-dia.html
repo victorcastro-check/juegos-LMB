@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff7a3d">
+<title>Repartidor por un día</title>
+<style>
+:root{
+  --naranja:#ff7a3d; --naranja2:#ff9f45; --azul:#2f6fed; --azul2:#5b9bff; --verde:#22b07d;
+  --amarillo:#ffd23f; --morado:#7b5cff; --tinta:#23233a; --suave:#6b6b85; --papel:#fffdf6;
+  --radio:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family: ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--tinta);
+  background:linear-gradient(180deg,#7fd3ff 0%,#b9ecff 45%,#fff3d6 100%);
+  background-attachment:fixed;
+}
+#app{max-width:480px;margin:0 auto;min-height:100%;padding:14px 14px 110px;position:relative}
+h1,h2,h3{margin:0;line-height:1.15}
+p{margin:0 0 10px;line-height:1.5}
+.btn{
+  display:block;width:100%;border:none;border-radius:18px;padding:17px 18px;font:inherit;font-size:19px;font-weight:800;
+  color:#fff;background:linear-gradient(180deg,var(--naranja2),var(--naranja));box-shadow:0 6px 0 #d65a22,0 10px 18px rgba(0,0,0,.15);
+  cursor:pointer;letter-spacing:.2px;transition:transform .08s, box-shadow .08s, opacity .2s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #d65a22,0 4px 8px rgba(0,0,0,.15)}
+.btn.azul{background:linear-gradient(180deg,var(--azul2),var(--azul));box-shadow:0 6px 0 #1d4fb8,0 10px 18px rgba(0,0,0,.15)}
+.btn.azul:active{box-shadow:0 2px 0 #1d4fb8}
+.btn.verde{background:linear-gradient(180deg,#3fd39a,var(--verde));box-shadow:0 6px 0 #148a5f,0 10px 18px rgba(0,0,0,.15)}
+.btn.verde:active{box-shadow:0 2px 0 #148a5f}
+.btn.blanco{background:#fff;color:var(--azul);box-shadow:0 5px 0 #c9d6ee,0 8px 14px rgba(0,0,0,.08)}
+.btn.blanco:active{box-shadow:0 1px 0 #c9d6ee}
+.btn:disabled{opacity:.45;filter:grayscale(.4);cursor:default}
+.btn + .btn{margin-top:14px}
+.panel{background:#fff;border-radius:var(--radio);padding:18px;box-shadow:0 8px 24px rgba(30,40,90,.12);margin-bottom:16px}
+.center{text-align:center}
+.muted{color:var(--suave)}
+.small{font-size:14px}
+
+/* Barra superior */
+.topbar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);
+  border-radius:18px;padding:10px 12px;margin-bottom:14px;box-shadow:0 4px 14px rgba(30,40,90,.1);position:sticky;top:8px;z-index:5}
+.topbar .stop{font-weight:900;font-size:15px;white-space:nowrap}
+.boxes{display:flex;gap:4px;flex:1;justify-content:flex-end}
+.boxes span{width:20px;height:20px;border-radius:5px;background:#e7e9f3;display:grid;place-items:center;font-size:11px}
+.boxes span.ok{background:var(--amarillo);box-shadow:inset 0 -3px 0 #e0a800}
+.boxes span.now{background:#fff;outline:3px solid var(--naranja)}
+
+/* Inicio */
+.logo{font-size:38px;font-weight:900;color:#fff;text-shadow:0 3px 0 #d65a22,0 6px 14px rgba(0,0,0,.2);letter-spacing:.5px}
+.logo small{display:block;font-size:17px;color:var(--tinta);text-shadow:none;font-weight:700;margin-top:6px}
+.hero svg{width:100%;height:auto;display:block}
+label.lbl{display:block;font-weight:800;margin:12px 0 6px}
+input.txt{width:100%;font:inherit;font-size:18px;padding:14px 16px;border-radius:14px;border:3px solid #dfe5f5;outline:none;background:#fbfcff}
+input.txt:focus,select.txt:focus{border-color:var(--azul2)}
+select.txt{width:100%;font:inherit;font-size:18px;padding:14px 12px;border-radius:14px;border:3px solid #dfe5f5;outline:none;background:#fbfcff;color:var(--tinta)}
+.fila2{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}
+.aviso{background:#eef5ff;border:2px dashed #9cc0ff;border-radius:16px;padding:12px 14px;font-size:15px;margin-top:14px}
+.aviso b{color:var(--azul)}
+
+/* Mensaje */
+.misionTag{display:inline-block;background:var(--morado);color:#fff;font-weight:800;font-size:13px;padding:5px 12px;border-radius:99px;margin-bottom:8px}
+.misionTitle{font-size:26px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);margin-bottom:12px}
+.phone{background:#1f2233;border-radius:30px;padding:10px;box-shadow:0 12px 28px rgba(20,20,50,.25)}
+.phone .scr{background:#eae4d9;border-radius:22px;overflow:hidden}
+.phone .hd{display:flex;align-items:center;gap:10px;background:#1fa57a;color:#fff;padding:10px 12px}
+.phone .hd svg{width:42px;height:42px;flex:none}
+.phone .hd b{display:block;font-size:16px}
+.phone .hd span{font-size:12px;opacity:.85}
+.phone .bd{padding:14px 12px 16px}
+.bubble{background:#fff;border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:17px;line-height:1.5;box-shadow:0 1px 1px rgba(0,0,0,.12);margin-bottom:8px;max-width:96%}
+.bubble p:last-child{margin-bottom:0}
+.paper{background:var(--papel);border-radius:6px;padding:20px 18px 18px;font-size:17.5px;line-height:1.55;
+  box-shadow:0 10px 24px rgba(0,0,0,.15);position:relative;transform:rotate(-.6deg);
+  background-image:repeating-linear-gradient(180deg,transparent 0 27px,#e4ecf7 27px 28px)}
+.paper:before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:rgba(255,220,120,.75);transform:rotate(2deg)}
+.paper .firma{text-align:right;font-style:italic;margin-top:6px}
+.paper .de{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-weight:800}
+.paper .de svg{width:44px;height:44px}
+.app{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.15)}
+.app .hd{background:linear-gradient(90deg,var(--naranja),#ff5f6d);color:#fff;padding:12px 14px;font-weight:900;display:flex;align-items:center;gap:8px}
+.app .bd{padding:14px;font-size:17px;line-height:1.5}
+.pista{border-radius:14px;padding:11px 13px;margin:10px 0;font-size:16px;line-height:1.45}
+.pista .q{font-size:12.5px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;opacity:.75}
+.pista.p1{background:#fff6d8;border-left:6px solid #f2c200}
+.pista.p2{background:#e6f9f0;border-left:6px solid var(--verde)}
+.pista.p3{background:#f0ecff;border-left:6px solid var(--morado)}
+
+/* Escena */
+.tarea{background:#fff;border-radius:18px;padding:12px 14px;font-weight:800;font-size:17px;margin-bottom:12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(30,40,90,.1)}
+.tarea .ic{font-size:26px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid.g3{grid-template-columns:1fr 1fr 1fr;gap:9px}
+.opt{background:#fff;border-radius:20px;padding:10px 8px 12px;text-align:center;cursor:pointer;border:4px solid transparent;
+  box-shadow:0 5px 0 #d9deee,0 8px 16px rgba(30,40,90,.08);transition:transform .1s,border-color .15s;user-select:none;position:relative}
+.opt:active{transform:scale(.97)}
+.opt svg{width:100%;height:auto;display:block}
+.opt .cap{font-weight:800;font-size:15px;margin-top:6px;line-height:1.25}
+.g3 .opt .cap{font-size:12.5px}
+.opt.sel{border-color:var(--naranja);box-shadow:0 5px 0 #f3b08f,0 0 0 4px rgba(255,122,61,.18)}
+.opt.sel:after{content:"✔";position:absolute;top:-10px;right:-8px;width:30px;height:30px;border-radius:50%;background:var(--naranja);color:#fff;
+  font-weight:900;display:grid;place-items:center;font-size:16px;box-shadow:0 3px 6px rgba(0,0,0,.2)}
+.scenewrap{background:#fff;border-radius:22px;padding:8px;box-shadow:0 8px 22px rgba(30,40,90,.12);margin-bottom:12px}
+.scenewrap svg{width:100%;height:auto;display:block;border-radius:16px}
+svg .clk{cursor:pointer;outline:none}
+svg .clk:focus-visible .hl{opacity:.6}
+svg .hl{opacity:0;transition:opacity .15s}
+svg .clk.sel .hl{opacity:1}
+.hint{font-size:13.5px;color:var(--suave);text-align:center;margin:4px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(255,243,214,0),rgba(255,243,214,.95) 30%);z-index:8}
+.bar .in{max-width:452px;margin:0 auto;display:flex;gap:10px}
+.bar .btn{margin:0}
+.bar .btn.relee{flex:0 0 auto;width:auto;padding:17px 16px;font-size:16px}
+
+/* Notas y folletos */
+.nota{background:#fff59d;border-radius:4px;padding:14px 12px;font-size:15px;line-height:1.4;text-align:left;min-height:150px;
+  box-shadow:0 6px 0 #e6d86a;font-weight:600;}
+.nota.n2{background:#ffd1e0;box-shadow:0 6px 0 #ecaec2}
+.nota.n3{background:#c9f2ff;box-shadow:0 6px 0 #9fd8eb}
+.nota.n4{background:#d7ffc9;box-shadow:0 6px 0 #ade89a}
+.opt.plain{padding:0;background:transparent;box-shadow:none}
+.opt.plain.sel{border-color:var(--naranja)}
+.fol{border-radius:14px;padding:12px 10px;min-height:170px;text-align:left;font-size:14px;line-height:1.35;display:flex;flex-direction:column;gap:6px}
+.fol h4{margin:0;font-size:17px;line-height:1.1}
+.fol.f1{background:linear-gradient(160deg,#ff3d6e,#ff9a3d);color:#fff}
+.fol.f1 h4{font-size:19px;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.fol.f2{background:#f3f7ff;color:#1c2a4a;border:2px solid #c9d8f7}
+.fol.f3{background:linear-gradient(160deg,#7b5cff,#b06bff);color:#fff}
+.fol.f4{background:#111827;color:#fff}
+.fol .mini{font-size:10.5px;opacity:.85;margin-top:auto}
+.fol ul{margin:0;padding-left:16px}
+
+/* Chat respuestas */
+.chatbox{background:#eae4d9;border-radius:20px;padding:12px;margin-bottom:12px}
+.chatbox .bubble{font-size:15.5px}
+.reply{background:#dcf8c6;border-radius:16px 4px 16px 16px;padding:12px 14px;font-size:15.5px;line-height:1.4;text-align:left;cursor:pointer;
+  border:4px solid transparent;margin:0 0 10px auto;max-width:92%;box-shadow:0 3px 0 #b7dca0;position:relative;user-select:none}
+.reply.sel{border-color:var(--naranja)}
+.reply.sel:after{content:"✔";position:absolute;top:-10px;left:-10px;width:28px;height:28px;border-radius:50%;background:var(--naranja);color:#fff;font-weight:900;display:grid;place-items:center;font-size:15px}
+.replylbl{font-weight:800;font-size:14px;color:var(--suave);margin:4px 2px 8px}
+
+/* Modal */
+#modal{position:fixed;inset:0;background:rgba(20,22,40,.55);display:none;z-index:20;padding:16px;overflow:auto}
+#modal.on{display:block}
+#modal .box{max-width:452px;margin:10px auto 30px}
+#modal .cerrar{margin-top:16px}
+
+/* Entrega registrada */
+.okscr{text-align:center;padding-top:20px}
+.okscr .big{font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18);margin:8px 0 4px}
+.drive{animation:drive 1.6s ease-in-out both}
+@keyframes drive{0%{transform:translateX(-120%)}60%{transform:translateX(6%)}100%{transform:translateX(0)}}
+.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.bounce{animation:bounce 1.8s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* Barra de progreso */
+.prog{flex:1;height:14px;background:#e7e9f3;border-radius:99px;overflow:hidden}
+.prog div{height:100%;background:linear-gradient(90deg,var(--amarillo),var(--naranja));border-radius:99px;transition:width .6s}
+.cajas{font-weight:900;font-size:14px;white-space:nowrap}
+/* Minijuegos */
+.mgtag{display:inline-block;background:#ff3d6e;color:#fff;font-weight:900;font-size:13px;padding:5px 12px;border-radius:99px;margin-bottom:10px;box-shadow:0 3px 0 #c22a52}
+.gridmap{position:relative;display:grid;grid-template-columns:repeat(5,1fr);border-radius:18px;overflow:hidden;box-shadow:0 8px 22px rgba(30,40,90,.15);border:5px solid #fff;background:#fff}
+.gridmap .cell svg{display:block;width:100%;height:auto}
+.mtruck{position:absolute;width:20%;aspect-ratio:1;display:grid;place-items:center;transition:left .35s ease,top .35s ease;pointer-events:none}
+.mtruck svg{width:88%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));background:rgba(255,255,255,.7);border-radius:10px;padding:2px}
+.mtruck.izq svg{transform:scaleX(-1)}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 6px}.pad .pb{height:62px}
+.pad .pc{display:grid;place-items:center;font-size:28px}
+.pb{border:none;border-radius:18px;font-size:26px;font-weight:900;color:#fff;background:linear-gradient(180deg,var(--azul2),var(--azul));box-shadow:0 5px 0 #1d4fb8;cursor:pointer}
+.pb:active{transform:translateY(3px);box-shadow:0 2px 0 #1d4fb8}
+.pad2{display:flex;gap:16px;justify-content:center;margin:14px 0}
+.pad2 .pb{width:96px;height:64px}
+.cinta{position:relative;height:150px;background:#3a3d5c;border-radius:20px;overflow:hidden;box-shadow:inset 0 -14px 0 #2b2d45,0 8px 20px rgba(0,0,0,.2)}
+.cinta .tira{position:absolute;left:0;top:22px;display:flex;gap:0}
+.cinta .it{width:96px;flex:none;display:grid;place-items:center}
+.cinta .it svg{width:80px;height:80px}
+.cinta .marco{position:absolute;left:50%;top:12px;width:104px;height:104px;margin-left:-52px;border:5px solid var(--amarillo);border-radius:18px;box-shadow:0 0 0 999px rgba(20,20,40,.35)}
+.cinta .rodillos{position:absolute;left:0;right:0;bottom:6px;height:14px;background:repeating-linear-gradient(90deg,#6b6e82 0 10px,#4a4d63 10px 20px)}
+.etq{background:#fff;border-radius:16px;padding:12px 14px;margin-top:12px;text-align:center;box-shadow:0 4px 14px rgba(30,40,90,.1);min-height:70px}
+.etq b{display:block;font-size:17px}
+.etq span{font-size:13.5px;color:var(--suave)}
+.smsfon{background:#1f2233;border-radius:28px;padding:10px;box-shadow:0 12px 26px rgba(20,20,50,.25)}
+.smshd{color:#fff;font-weight:800;font-size:13.5px;padding:4px 8px 10px;display:flex;justify-content:space-between}
+.smsarea{background:#f4f5fa;border-radius:20px;min-height:190px;padding:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sms{background:#fff;border-radius:16px;padding:14px;font-size:16.5px;line-height:1.45;box-shadow:0 4px 12px rgba(0,0,0,.1);width:100%;transition:transform .35s,opacity .35s}
+.sms .de{font-weight:900;font-size:13px;color:var(--azul);margin-bottom:6px}
+.sms.entra{animation:pop .4s both}
+.sms.vaIzq{transform:translate(-120%,60px) rotate(-12deg);opacity:0}
+.sms.vaDer{transform:translate(120%,60px) rotate(12deg);opacity:0}
+.smsfin{text-align:center;font-weight:800;color:var(--suave);line-height:1.5}
+.bandejas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.band{border:none;border-radius:20px;padding:18px 8px;font:inherit;font-size:17px;font-weight:900;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.band span{background:rgba(255,255,255,.3);border-radius:99px;padding:2px 12px;font-size:14px}
+.band.conf{background:linear-gradient(180deg,#3fd39a,var(--verde));box-shadow:0 5px 0 #148a5f}
+.band.sos{background:linear-gradient(180deg,#ff6b6b,#e5484d);box-shadow:0 5px 0 #b3262b}
+.band:active{transform:translateY(3px)}
+.band:disabled{opacity:.5}
+.clip{background:#c48a48;border-radius:18px;padding:14px 12px 8px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.clipt{background:#fff;border-radius:10px;padding:8px;font-weight:900;font-size:14px;text-align:center;margin-bottom:12px}
+.reply.rep{background:#fffdf6;margin:0 0 10px;max-width:100%;border-radius:12px;box-shadow:0 3px 0 #e2d6bd}
+.ruta .st.mgst .pin{background:#ffd6e1}
+
+/* Ruta del camión */
+.ruta{position:relative;height:118px;background:#fff;border-radius:22px;box-shadow:0 8px 22px rgba(30,40,90,.12);margin:6px 0 16px;overflow:hidden}
+.ruta .pasto{position:absolute;left:0;right:0;bottom:0;height:46px;background:#8fdc7a}
+.ruta .road{position:absolute;left:0;right:0;bottom:16px;height:30px;background:#55586b}
+.ruta .road:after{content:"";position:absolute;left:0;right:0;top:13px;height:4px;background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 28px);opacity:.7}
+.ruta .st{position:absolute;bottom:50px;width:20px;margin-left:-10px;text-align:center}
+.ruta .st .pin{width:19px;height:19px;font-size:9px!important;border-radius:50%;background:#e7e9f3;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.15);
+  display:grid;place-items:center;font-size:11px;font-weight:900;color:#6b6b85;margin:0 auto}
+.ruta .st.ok .pin{background:var(--amarillo);color:#7a5a00}
+.ruta .st.base .pin{background:var(--azul);color:#fff}
+.ruta .st.meta .pin{background:var(--verde);color:#fff}
+.ruta .st .palo{width:3px;height:10px;background:#bbb;margin:0 auto}
+.ruta .camion{position:absolute;bottom:14px;width:56px;margin-left:-34px;transition:left 1.6s cubic-bezier(.45,.05,.3,1);z-index:2}
+.ruta .camion svg{width:100%;height:auto;display:block}
+.ruta .camion.mov svg{animation:vib .18s linear infinite}
+@keyframes vib{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+.ruta .humo{position:absolute;bottom:22px;width:10px;height:10px;border-radius:50%;background:#ccd;opacity:0}
+.ruta .camion.mov .humo{animation:humo .6s ease-out infinite}
+@keyframes humo{0%{opacity:.7;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-18px,-10px) scale(1.6)}}
+.ruta .lbl{position:absolute;top:8px;left:12px;font-weight:900;font-size:13px;color:var(--suave)}
+
+/* Jornadas */
+.jdots{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.jdots span{width:40px;height:40px;border-radius:50%;background:#e7e9f3;display:grid;place-items:center;font-weight:900;color:#6b6b85;font-size:17px}
+.jdots span.ok{background:var(--verde);color:#fff}
+.codbox{margin-top:14px;background:#fff8e1;border:2px dashed #f0c64a;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.codbox span{font-size:13px;font-weight:800;color:var(--suave)}
+.codbox b{font-size:24px;letter-spacing:1.5px;font-family:ui-monospace,Menlo,monospace}
+.codbox small{color:var(--suave)}
+details.cod{margin-top:14px;background:#f7f8fc;border-radius:14px;padding:10px 12px}
+details.cod summary{font-weight:800;cursor:pointer}
+.err{color:#e5484d;font-weight:800;font-size:14px;margin-top:6px;min-height:18px}
+.evol table{width:100%;border-collapse:collapse;font-size:14px}
+.evol th{background:#eef0f7;padding:7px 4px;font-size:13px}
+.evol td{padding:7px 4px;border-bottom:1px solid #eef0f7;text-align:center}
+.evol td:first-child{text-align:left;font-weight:800}
+.pill{display:block;font-size:11px;font-weight:900;color:#fff;border-radius:99px;padding:1px 6px;margin:3px auto 0;width:max-content}
+.pill.L3{background:var(--verde)} .pill.L2{background:#f0a400} .pill.L1{background:#e5484d}
+
+/* Notas */
+.notas2{display:flex;justify-content:center;gap:28px;margin:14px 0 4px}
+.total.notaG{color:var(--verde)} .total.notaG.rojo{color:#e5484d}
+.skill .nt{font-size:24px;font-weight:900;color:var(--azul);min-width:52px;text-align:right}
+.skill .nt.rojo{color:#e5484d}
+.reco{font-size:14px;line-height:1.4;margin-top:6px}
+.refuerzo.okbox{background:#ecfbf4;border-color:#a8e6c9}
+.tr{color:#e5484d}
+
+/* Informe */
+.rep h3{font-size:18px;margin:14px 0 8px}
+.skill{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;margin-bottom:8px;background:#f5f7fd}
+.skill .n{font-size:22px;font-weight:900;min-width:48px;text-align:center}
+.skill .t{flex:1;font-weight:800;font-size:15px}
+.skill .lv{font-size:12.5px;font-weight:900;padding:4px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+.lv.L3{background:var(--verde)} .lv.L2{background:#f0a400} .lv.L1{background:#e5484d}
+.det{border:2px solid #eef0f7;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.4}
+.det .h{display:flex;justify-content:space-between;gap:8px;font-weight:900;margin-bottom:4px}
+.det .tag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#eef0f7;white-space:nowrap;font-weight:800}
+.det .ok{color:var(--verde);font-weight:900} .det .no{color:#e5484d;font-weight:900}
+.total{font-size:44px;font-weight:900;color:var(--azul);line-height:1}
+.refuerzo{background:#fff1f1;border:2px solid #ffc9c9;border-radius:14px;padding:12px;font-size:15px}
+.copiado{display:none;color:var(--verde);font-weight:800;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+/* =========================================================
+   REPARTIDOR POR UN DÍA — juego autónomo (sin conexión)
+   ========================================================= */
+(function(){
+"use strict";
+
+/* ---------- utilidades ---------- */
+const app = document.getElementById('app');
+const modal = document.getElementById('modal');
+const modalBox = document.getElementById('modalBox');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SK = {
+  L:{nombre:'Localizar información', corto:'Localizar'},
+  I:{nombre:'Interpretar', corto:'Interpretar'},
+  R:{nombre:'Reflexionar y evaluar', corto:'Reflexionar'}
+};
+
+/* ---------- ilustraciones SVG ---------- */
+function avatar(c){
+  const hair = {
+    corto:`<path d="M30 42 Q31 20 50 20 Q69 20 70 42 Q66 30 50 30 Q36 30 30 42Z" fill="${c.hair}"/>`,
+    largo:`<path d="M27 70 Q24 22 50 20 Q76 22 73 70 L66 70 Q68 40 50 32 Q32 40 34 70Z" fill="${c.hair}"/>`,
+    moño:`<circle cx="50" cy="18" r="9" fill="${c.hair}"/><path d="M30 44 Q30 22 50 22 Q70 22 70 44 Q64 31 50 31 Q36 31 30 44Z" fill="${c.hair}"/>`,
+    calvo:`<path d="M30 46 Q29 36 33 34 L34 48Z M70 46 Q71 36 67 34 L66 48Z" fill="${c.hair}"/>`,
+    gorra:`<path d="M29 40 Q30 18 50 18 Q70 18 71 40Z" fill="${c.hair}"/><rect x="48" y="36" width="34" height="6" rx="3" fill="${c.hair}"/>`
+  }[c.style||'corto'];
+  const extra = c.lentes ? `<circle cx="42" cy="46" r="6" fill="none" stroke="#333" stroke-width="2"/><circle cx="58" cy="46" r="6" fill="none" stroke="#333" stroke-width="2"/><line x1="48" y1="46" x2="52" y2="46" stroke="#333" stroke-width="2"/>`:'';
+  const bigote = c.bigote ? `<path d="M42 57 Q50 53 58 57 Q50 60 42 57Z" fill="${c.hair}"/>`:'';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${c.bg||'#ffe1a8'}"/>
+  ${c.style==='largo'?hair:''}
+  <path d="M16 100 Q20 72 50 70 Q80 72 84 100Z" fill="${c.shirt}"/>
+  <rect x="44" y="60" width="12" height="12" fill="${c.skin}"/>
+  <circle cx="50" cy="45" r="21" fill="${c.skin}"/>
+  ${c.style!=='largo'?hair:''}
+  <circle cx="42" cy="46" r="2.6" fill="#2b2b2b"/><circle cx="58" cy="46" r="2.6" fill="#2b2b2b"/>
+  <circle cx="37" cy="53" r="3.5" fill="#ff9a9a" opacity=".5"/><circle cx="63" cy="53" r="3.5" fill="#ff9a9a" opacity=".5"/>
+  ${extra}${bigote}
+  <path d="M43 59 Q50 ${c.serio?60:64} 57 59" fill="none" stroke="#7a3b2e" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function truck(w){
+  return `<svg viewBox="0 0 260 130" ${w?`width="${w}"`:''} aria-hidden="true">
+   <ellipse cx="130" cy="120" rx="110" ry="7" fill="#000" opacity=".12"/>
+   <rect x="18" y="22" width="150" height="80" rx="12" fill="#ff7a3d"/>
+   <rect x="18" y="22" width="150" height="14" rx="7" fill="#ff9f45"/>
+   <text x="93" y="68" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">RÁPIDO</text>
+   <text x="93" y="87" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" opacity=".9">EXPRESS</text>
+   <path d="M168 44 H212 Q222 44 228 56 L240 76 Q244 82 244 90 V102 H168Z" fill="#2f6fed"/>
+   <path d="M178 52 H210 Q216 52 220 60 L228 76 H178Z" fill="#bfe6ff"/>
+   <rect x="236" y="88" width="10" height="8" rx="2" fill="#ffd23f"/>
+   <circle cx="62" cy="104" r="16" fill="#2b2b3d"/><circle cx="62" cy="104" r="7" fill="#c9cfe0"/>
+   <circle cx="206" cy="104" r="16" fill="#2b2b3d"/><circle cx="206" cy="104" r="7" fill="#c9cfe0"/>
+  </svg>`;
+}
+
+function box(logo){
+  return `<svg viewBox="0 0 120 110" aria-hidden="true">
+   <ellipse cx="60" cy="103" rx="46" ry="5" fill="#000" opacity=".1"/>
+   <path d="M14 38 L60 22 L106 38 L60 54Z" fill="#e8b878"/>
+   <path d="M14 38 L60 54 V100 L14 84Z" fill="#d49c58"/>
+   <path d="M106 38 L60 54 V100 L106 84Z" fill="#c48a48"/>
+   <path d="M37 30 L83 46 V58 L37 42Z" fill="#f4d9a8" opacity=".8"/>
+   <g transform="translate(83 72)">${logo}</g>
+  </svg>`;
+}
+const LOGOS = {
+  paleta:`<circle r="15" fill="#fff"/><path d="M-10 2 Q-12 -10 0 -11 Q12 -11 11 0 Q10 6 4 5 Q0 4 1 9 Q1 12 -4 11 Q-9 9 -10 2Z" fill="#f5deb3" stroke="#a0784a"/><circle cx="-4" cy="-5" r="2.2" fill="#e5484d"/><circle cx="3" cy="-6" r="2.2" fill="#2f6fed"/><circle cx="7" cy="0" r="2.2" fill="#22b07d"/><circle cx="-6" cy="2" r="2.2" fill="#ffd23f"/>`,
+  camara:`<circle r="15" fill="#fff"/><rect x="-11" y="-6" width="22" height="15" rx="3" fill="#333"/><rect x="-5" y="-9" width="8" height="4" rx="1" fill="#333"/><circle cy="1.5" r="5" fill="#7fb8ff" stroke="#fff" stroke-width="1.5"/><circle cx="8" cy="-3" r="1.3" fill="#ffd23f"/>`,
+  linterna:`<circle r="15" fill="#fff"/><rect x="-12" y="-3" width="15" height="7" rx="2" fill="#7b5cff"/><path d="M3 -5 L9 -8 V9 L3 6Z" fill="#9b84ff"/><path d="M10 -8 L15 -12 M10 0.5 H16 M10 9 L15 12" stroke="#ff7a3d" stroke-width="2" stroke-linecap="round"/>`,
+  audif:`<circle r="15" fill="#fff"/><path d="M-9 4 V0 Q-9 -10 0 -10 Q9 -10 9 0 V4" fill="none" stroke="#333" stroke-width="2.5"/><rect x="-12" y="1" width="6" height="9" rx="2" fill="#e5484d"/><rect x="6" y="1" width="6" height="9" rx="2" fill="#e5484d"/>`
+};
+
+/* Calle con casas (misión 1) */
+function house(ox, o){
+  const wall=o.wall, roof=o.roof;
+  let s = `<g class="clk" data-opt="${o.id}" role="button" tabindex="0" aria-label="Casa ${o.id}">
+   <rect class="hl" x="${ox}" y="28" width="96" height="172" rx="10" fill="#ffd23f" fill-opacity=".35" stroke="#ff7a3d" stroke-width="4"/>
+   <rect x="${ox}" y="28" width="96" height="172" fill="transparent"/>
+   <polygon points="${ox+6},84 ${ox+48},42 ${ox+90},84" fill="${roof}"/>
+   <rect x="${ox+13}" y="82" width="70" height="80" fill="${wall}"/>
+   <rect x="${ox+40}" y="118" width="18" height="44" rx="2" fill="#8a5a3c"/><circle cx="${ox+54}" cy="141" r="1.8" fill="#ffd23f"/>
+   <rect x="${ox+20}" y="96" width="15" height="15" fill="#bfe6ff" stroke="#fff" stroke-width="2"/>
+   <rect x="${ox+63}" y="96" width="14" height="14" fill="#bfe6ff" stroke="#fff" stroke-width="2"/>`;
+  if(o.tree==='limon'){
+    s += `<rect x="${ox+76}" y="140" width="5" height="26" fill="#7a4e2d"/>
+     <circle cx="${ox+78}" cy="132" r="15" fill="#3fae4a"/><circle cx="${ox+70}" cy="128" r="9" fill="#4cc157"/>
+     <circle cx="${ox+72}" cy="134" r="2.8" fill="#ffe14a"/><circle cx="${ox+83}" cy="127" r="2.8" fill="#ffe14a"/><circle cx="${ox+85}" cy="138" r="2.8" fill="#ffe14a"/><circle cx="${ox+77}" cy="122" r="2.6" fill="#ffe14a"/>`;
+  } else if(o.tree==='pino'){
+    s += `<rect x="${ox+77}" y="150" width="5" height="16" fill="#7a4e2d"/>
+     <polygon points="${ox+79},110 ${ox+66},152 ${ox+92},152" fill="#1f7a4d"/><polygon points="${ox+79},104 ${ox+69},132 ${ox+89},132" fill="#289a60"/>`;
+  }
+  if(o.gate){
+    s += `<g>${[0,1,2,3,4,5].map(i=>`<rect x="${ox+30+i*7}" y="152" width="4" height="18" rx="1" fill="${o.gate}"/>`).join('')}
+     <rect x="${ox+28}" y="155" width="42" height="3.5" fill="${o.gate}"/><rect x="${ox+28}" y="164" width="42" height="3.5" fill="${o.gate}"/></g>`;
+  }
+  if(o.mail){
+    s += `<rect x="${ox+10}" y="148" width="3.5" height="22" fill="#666"/>
+     <rect x="${ox+3}" y="137" width="18" height="13" rx="4" fill="${o.mail}"/><rect x="${ox+19}" y="134" width="2" height="8" fill="#333"/><rect x="${ox+19}" y="134" width="6" height="4" fill="#ffd23f"/>`;
+  }
+  s += `<circle cx="${ox+48}" cy="188" r="11" fill="#fff" stroke="#23233a" stroke-width="2"/>
+   <text x="${ox+48}" y="193" text-anchor="middle" font-size="14" font-weight="900" fill="#23233a">${o.id}</text></g>`;
+  return s;
+}
+function street(){
+  const H=[
+    {id:'A',wall:'#ffd9a0',roof:'#e5484d',gate:'#8a5a3c',mail:'#e5484d',tree:'limon'},
+    {id:'B',wall:'#c9e8ff',roof:'#2f6fed',mail:'#e5484d',tree:'pino'},
+    {id:'C',wall:'#ffe0ef',roof:'#7b5cff',gate:'#22a35a',mail:'#2f6fed',tree:'limon'},
+    {id:'D',wall:'#e2ffd6',roof:'#ff7a3d',mail:'#e5484d',tree:'limon'}
+  ];
+  return `<svg viewBox="0 0 400 230" aria-label="Calle con cuatro casas">
+   <rect width="400" height="230" fill="#9fdcff"/><circle cx="350" cy="30" r="16" fill="#ffe14a"/>
+   <ellipse cx="80" cy="28" rx="26" ry="9" fill="#fff" opacity=".9"/><ellipse cx="230" cy="20" rx="20" ry="7" fill="#fff" opacity=".9"/>
+   <rect y="160" width="400" height="18" fill="#7fcf6a"/>
+   <rect y="176" width="400" height="26" fill="#d5d8e2"/>
+   <rect y="202" width="400" height="28" fill="#55586b"/>
+   ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${i*52+8}" y="214" width="26" height="4" fill="#fff" opacity=".7"/>`).join('')}
+   ${H.map((h,i)=>house(4+i*99,h)).join('')}
+  </svg>`;
+}
+
+/* Animales (misión 5) */
+const ANIM = {
+  perro:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#e3f6d8"/>
+   <polygon points="18,48 60,14 102,48" fill="#c0392b"/><rect x="24" y="46" width="72" height="44" fill="#d49c58"/>
+   <path d="M46 90 V68 Q60 54 74 68 V90Z" fill="#4a2f1d"/>
+   <circle cx="60" cy="74" r="10" fill="#c98b4f"/><ellipse cx="51" cy="70" rx="4" ry="7" fill="#8a5a3c"/><ellipse cx="69" cy="70" rx="4" ry="7" fill="#8a5a3c"/>
+   <circle cx="56" cy="73" r="1.6"/><circle cx="64" cy="73" r="1.6"/><ellipse cx="60" cy="78" rx="2.6" ry="2" fill="#222"/>
+   <rect x="40" y="30" width="40" height="13" rx="3" fill="#fff"/><text x="60" y="40" text-anchor="middle" font-size="10" font-weight="900" fill="#c0392b">TOBY</text></svg>`,
+  gato:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#fff0d9"/>
+   <ellipse cx="60" cy="74" rx="44" ry="16" fill="#b5793d"/><path d="M16 70 Q60 96 104 70 L100 82 Q60 104 20 82Z" fill="#8f5a2a"/>
+   <ellipse cx="62" cy="64" rx="30" ry="14" fill="#9aa1b3"/><circle cx="40" cy="60" r="12" fill="#9aa1b3"/>
+   <polygon points="31,52 33,40 40,49" fill="#9aa1b3"/><polygon points="44,49 49,39 50,52" fill="#9aa1b3"/>
+   <path d="M35 60 q3 2 6 0 M43 60 q3 2 6 0" stroke="#333" stroke-width="1.6" fill="none"/>
+   <path d="M88 66 Q100 58 96 48" stroke="#9aa1b3" stroke-width="6" fill="none" stroke-linecap="round"/>
+   <text x="70" y="38" font-size="13" font-weight="900" fill="#7b5cff">z</text><text x="80" y="28" font-size="17" font-weight="900" fill="#7b5cff">Z</text></svg>`,
+  pez:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#e3f1ff"/>
+   <rect x="34" y="84" width="52" height="8" rx="3" fill="#8a5a3c"/>
+   <path d="M30 30 Q20 58 34 80 H86 Q100 58 90 30Z" fill="#9fd7ff" opacity=".8" stroke="#fff" stroke-width="3"/>
+   <path d="M28 40 H92" stroke="#fff" stroke-width="2"/>
+   <ellipse cx="58" cy="60" rx="12" ry="7" fill="#ff8c2b"/><polygon points="70,60 80,53 80,67" fill="#ff8c2b"/><circle cx="52" cy="58" r="1.6"/>
+   <path d="M42 76 q4 -6 0 -12" stroke="#2fa35a" stroke-width="3" fill="none"/><circle cx="66" cy="44" r="2" fill="#fff"/><circle cx="70" cy="38" r="1.5" fill="#fff"/></svg>`,
+  loro:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#f2eaff"/>
+   <path d="M30 88 V44 Q30 14 60 14 Q90 14 90 44 V88" fill="none" stroke="#c9a227" stroke-width="3"/>
+   ${[38,46,54,62,70,78].map(x=>`<line x1="${x}" y1="${x<60?22-(x-38)/3:15+(x-60)/3}" x2="${x}" y2="88" stroke="#c9a227" stroke-width="2"/>`).join('')}
+   <rect x="26" y="86" width="68" height="6" rx="2" fill="#a37f12"/><line x1="36" y1="66" x2="84" y2="66" stroke="#8a5a3c" stroke-width="3"/>
+   <ellipse cx="60" cy="52" rx="10" ry="14" fill="#2fb34a"/><circle cx="60" cy="38" r="8" fill="#2fb34a"/><path d="M64 37 Q70 40 64 44Z" fill="#ffb000"/>
+   <circle cx="59" cy="36" r="1.5"/><path d="M54 58 L50 74 L58 64Z" fill="#e5484d"/></svg>`
+};
+
+/* Lugares (misión 4) */
+const LUGAR = {
+  timbre:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#ffeccf"/>
+   <rect x="20" y="20" width="80" height="80" fill="#ffd9a0"/><rect x="44" y="42" width="30" height="58" rx="3" fill="#8a5a3c"/><circle cx="68" cy="72" r="2" fill="#ffd23f"/>
+   <rect x="82" y="56" width="10" height="14" rx="3" fill="#fff" stroke="#999"/><circle cx="87" cy="63" r="3" fill="#e5484d"/>
+   <text x="60" y="34" text-anchor="middle" font-size="11" font-weight="900" fill="#8a5a3c">Nº 58</text></svg>`,
+  conserje:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#e3f1ff"/>
+   <rect x="14" y="30" width="92" height="70" fill="#d5d8e2"/><rect x="14" y="16" width="92" height="18" rx="3" fill="#2f6fed"/>
+   <text x="60" y="29" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">CONSERJERÍA</text>
+   <rect x="24" y="42" width="72" height="34" fill="#bfe6ff" stroke="#fff" stroke-width="3"/>
+   <circle cx="60" cy="58" r="9" fill="#f2c79c"/><path d="M51 54 Q60 44 69 54Z" fill="#555"/><rect x="48" y="66" width="24" height="10" fill="#2f6fed"/>
+   <rect x="20" y="76" width="80" height="8" fill="#8a5a3c"/></svg>`,
+  farmacia:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#e3f6d8"/>
+   <rect x="16" y="30" width="88" height="70" fill="#fff"/><rect x="16" y="22" width="88" height="14" fill="#22b07d"/>
+   <text x="60" y="33" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">FARMACIA</text>
+   <rect x="54" y="44" width="12" height="32" fill="#22b07d"/><rect x="44" y="54" width="32" height="12" fill="#22b07d"/>
+   <rect x="26" y="80" width="68" height="20" fill="#bfe6ff"/><text x="60" y="94" text-anchor="middle" font-size="8" fill="#23233a">a 12 cuadras</text></svg>`,
+  felpudo:`<svg viewBox="0 0 120 100"><rect width="120" height="100" rx="14" fill="#fff0d9"/>
+   <rect x="34" y="6" width="52" height="64" rx="3" fill="#8a5a3c"/><circle cx="78" cy="40" r="2" fill="#ffd23f"/>
+   <rect x="22" y="72" width="76" height="20" rx="4" fill="#c9a26b"/><text x="60" y="86" text-anchor="middle" font-size="9" font-weight="900" fill="#6b4a22">BIENVENIDOS</text>
+   <path d="M46 70 L60 64 L74 70 L60 76Z" fill="#e8b878"/><path d="M46 70 V80 L60 86 V76Z" fill="#d49c58"/><path d="M74 70 V80 L60 86 V76Z" fill="#c48a48"/></svg>`
+};
+function reloj(){
+  return `<svg viewBox="0 0 320 120" aria-label="Reloj del repartidor">
+   <rect width="320" height="120" rx="16" fill="#23233a"/>
+   <rect x="60" y="0" width="56" height="120" fill="#3a3d5c"/>
+   <rect x="38" y="18" width="100" height="84" rx="22" fill="#111" stroke="#5b9bff" stroke-width="4"/>
+   <text x="88" y="70" text-anchor="middle" font-size="34" font-weight="900" fill="#7cf0b4" font-family="ui-monospace,Menlo,monospace">12:20</text>
+   <text x="88" y="88" text-anchor="middle" font-size="10" fill="#9aa1b3">MIÉRCOLES</text>
+   <text x="160" y="52" font-size="16" font-weight="900" fill="#fff">Tu reloj</text>
+   <text x="160" y="74" font-size="13" fill="#c9cfe0">Llegaste a la</text>
+   <text x="160" y="92" font-size="13" fill="#c9cfe0">casa Nº 58</text>
+   <circle cx="292" cy="30" r="12" fill="#ffd23f"/>
+  </svg>`;
+}
+
+/* Mapa (misión 3) */
+function mapa(){
+  const pin=(id,x,y,c,l1,l2)=>`<g class="clk" data-opt="${id}" role="button" tabindex="0">
+    <rect class="hl" x="${x-64}" y="${y-48}" width="128" height="86" rx="12" fill="#ffd23f" fill-opacity=".45" stroke="#ff7a3d" stroke-width="4"/>
+    <rect x="${x-64}" y="${y-48}" width="128" height="86" fill="transparent"/>
+    <path d="M${x} ${y} C${x-16} ${y-18} ${x-16} ${y-40} ${x} ${y-40} C${x+16} ${y-40} ${x+16} ${y-18} ${x} ${y}Z" fill="${c}" stroke="#fff" stroke-width="3"/>
+    <circle cx="${x}" cy="${y-27}" r="6" fill="#fff"/>
+    <rect x="${x-60}" y="${y+4}" width="120" height="${l2?32:20}" rx="8" fill="#fff" stroke="#23233a" stroke-width="1.5"/>
+    <text x="${x}" y="${y+18}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#23233a">${l1}</text>
+    ${l2?`<text x="${x}" y="${y+31}" text-anchor="middle" font-size="10" fill="#555">${l2}</text>`:''}
+  </g>`;
+  return `<svg viewBox="0 0 400 300" aria-label="Mapa de la ciudad">
+   <rect width="400" height="300" fill="#cdeec0"/>
+   <path d="M300 300 Q330 230 400 220 V300Z" fill="#7fc8ff"/>
+   <rect x="0" y="120" width="400" height="22" fill="#fff"/><rect x="180" y="0" width="22" height="300" fill="#fff"/>
+   <rect x="0" y="250" width="300" height="14" fill="#fff"/><rect x="60" y="0" width="14" height="300" fill="#fff"/><rect x="310" y="0" width="14" height="160" fill="#fff"/>
+   <rect x="24" y="26" width="28" height="24" rx="3" fill="#ffd9a0"/><rect x="220" y="30" width="40" height="30" rx="3" fill="#c9e8ff"/>
+   <rect x="230" y="170" width="44" height="50" rx="3" fill="#d5d8e2"/><rect x="100" y="180" width="30" height="26" rx="3" fill="#ffe0ef"/>
+   <circle cx="140" cy="60" r="16" fill="#3fae4a"/><circle cx="350" cy="110" r="13" fill="#3fae4a"/>
+   ${pin('olmos',100,78,'#e5484d','Pje. Los Olmos 45','dirección del pedido')}
+   ${pin('aromos',318,74,'#f0a400','Calle Los Aromos 12','')}
+   ${pin('central',262,196,'#2f6fed','Av. Central 300','oficina 4')}
+   ${pin('terminal',92,236,'#7b5cff','Terminal de buses','salida a la playa')}
+   <g transform="translate(366 268)"><circle r="14" fill="#fff"/><text y="5" text-anchor="middle" font-size="13" font-weight="900">N</text></g>
+  </svg>`;
+}
+
+/* Productos (misión 7) */
+function pan(color, semillas, etiqueta){
+  return `<svg viewBox="0 0 100 90"><rect width="100" height="90" rx="12" fill="#fff6e8"/>
+   <path d="M14 66 V44 Q14 24 50 24 Q86 24 86 44 V66Z" fill="${color}"/>
+   <path d="M28 34 l8 10 M46 30 l8 10 M64 32 l8 10" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+   ${semillas?[[24,52],[40,58],[58,50],[72,58],[34,44],[66,44]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="2.2" ry="1.3" fill="#3b2412"/>`).join(''):''}
+   <rect x="12" y="66" width="76" height="18" rx="4" fill="#fff" stroke="#ddd"/>
+   <text x="50" y="79" text-anchor="middle" font-size="10.5" font-weight="900" fill="#6b4a22">${etiqueta}</text></svg>`;
+}
+function leche(etq1, etq2, grande, col){
+  const w = grande? 56:40, h = grande? 66:52, x=(100-w)/2, y=82-h;
+  return `<svg viewBox="0 0 100 90"><rect width="100" height="90" rx="12" fill="#eef5ff"/>
+   <path d="M${x} ${y+10} L${x+w/2} ${y-4} L${x+w} ${y+10}Z" fill="#dfe8f7"/>
+   <rect x="${x}" y="${y+10}" width="${w}" height="${h-10}" rx="3" fill="#fff" stroke="#c9d6ee" stroke-width="2"/>
+   <rect x="${x}" y="${y+16}" width="${w}" height="${grande?22:18}" fill="${col}"/>
+   <text x="50" y="${y+28}" text-anchor="middle" font-size="${grande?8.5:7.2}" font-weight="900" fill="#fff">${etq1}</text>
+   <text x="50" y="${y+(grande?36:33)}" text-anchor="middle" font-size="${grande?7.5:6.5}" font-weight="800" fill="#fff">${etq2}</text>
+   <text x="50" y="${y+h-6}" text-anchor="middle" font-size="${grande?12:10}" font-weight="900" fill="#23233a">${grande?'2 L':'1 L'}</text></svg>`;
+}
+function fideos(tipo, etiqueta, col){
+  const forma = tipo==='espiral'
+    ? [30,50,70].map(x=>`<path d="M${x-6} 40 q6 -6 12 0 q-6 6 -12 12 q6 -6 12 0" stroke="#f2b23a" stroke-width="4" fill="none"/>`).join('')
+    : [36,42,48,54,60,66].map(x=>`<line x1="${x}" y1="32" x2="${x}" y2="58" stroke="#f2b23a" stroke-width="3"/>`).join('');
+  return `<svg viewBox="0 0 100 90"><rect width="100" height="90" rx="12" fill="#fff8df"/>
+   <path d="M18 14 H82 L78 82 H22Z" fill="${col}"/><rect x="24" y="26" width="52" height="38" rx="6" fill="#fff"/>
+   ${forma}
+   <text x="50" y="76" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">${etiqueta}</text></svg>`;
+}
+
+/* ====== MISIONES NUEVAS Y MINIJUEGOS ====== */
+
+/* --- Minijuego L: mapa en cuadrícula --- */
+const TILE = {
+  calle:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#6b6e82"/><rect x="27" y="4" width="6" height="12" fill="#fff" opacity=".7"/><rect x="27" y="24" width="6" height="12" fill="#fff" opacity=".7"/><rect x="27" y="44" width="6" height="12" fill="#fff" opacity=".7"/></svg>`,
+  arbol:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#8fdc7a"/><rect x="27" y="34" width="6" height="16" fill="#7a4e2d"/><circle cx="30" cy="28" r="15" fill="#2f9e4a"/><circle cx="23" cy="24" r="8" fill="#43b85c"/></svg>`,
+  plaza:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#b8eaa6"/><circle cx="30" cy="26" r="14" fill="#9fd7ff" stroke="#d5d8e2" stroke-width="4"/><circle cx="30" cy="26" r="4" fill="#fff"/><text x="30" y="55" text-anchor="middle" font-size="10" font-weight="900" fill="#1f6b33">PLAZA</text></svg>`,
+  escuela:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#8fdc7a"/><rect x="8" y="18" width="44" height="32" fill="#ffd9a0"/><polygon points="6,20 30,6 54,20" fill="#e5484d"/><rect x="25" y="34" width="10" height="16" fill="#8a5a3c"/><text x="30" y="58" text-anchor="middle" font-size="8.5" font-weight="900" fill="#23233a">ESCUELA</text></svg>`,
+  panaderia:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#8fdc7a"/><rect x="8" y="16" width="44" height="34" fill="#fff0d9"/><rect x="8" y="12" width="44" height="10" fill="#c48a48"/><ellipse cx="30" cy="34" rx="12" ry="7" fill="#d49c58"/><text x="30" y="58" text-anchor="middle" font-size="8.5" font-weight="900" fill="#23233a">PANADERÍA</text></svg>`,
+  bomberos:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#8fdc7a"/><rect x="6" y="14" width="48" height="36" fill="#e5484d"/><rect x="14" y="26" width="32" height="24" fill="#fff" opacity=".85"/><text x="30" y="58" text-anchor="middle" font-size="8.5" font-weight="900" fill="#23233a">BOMBEROS</text></svg>`,
+  bodega:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#d5d8e2"/><path d="M6 24 L30 10 L54 24 V50 H6Z" fill="#2f6fed"/><rect x="18" y="32" width="24" height="18" fill="#bfe6ff"/><text x="30" y="58" text-anchor="middle" font-size="9" font-weight="900" fill="#23233a">BODEGA</text></svg>`
+};
+function tileCasa(col){
+  return `<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#8fdc7a"/><polygon points="8,28 30,10 52,28" fill="${col==='#ffd23f'?'#e0a800':'#8a5a3c'}"/><rect x="12" y="26" width="36" height="26" fill="${col}"/><rect x="26" y="36" width="9" height="16" fill="#6b4a22"/><rect x="15" y="31" width="8" height="8" fill="#bfe6ff"/></svg>`;
+}
+const CASA_COL = {amarilla:'#ffd23f', roja:'#ff8b8b', verde:'#9be3b5', azul:'#9fc6ff'};
+const MAPA_G = [
+  ['amarilla','roja','amarilla','verde','amarilla'],
+  ['verde','arbol','plaza','escuela','roja'],
+  ['azul','panaderia','calle','azul','amarilla'],
+  ['arbol','roja','calle','bomberos','verde'],
+  ['azul','arbol','bodega','roja','arbol']
+];
+const NOM_T = {plaza:'la plaza',escuela:'la escuela',panaderia:'la panadería',bomberos:'el cuartel de bomberos',bodega:'la bodega',calle:'la calle',arbol:'un árbol'};
+function nombreCelda(r,c){
+  const t = MAPA_G[r][c];
+  return CASA_COL[t] ? 'casa '+t : NOM_T[t];
+}
+
+/* --- Minijuego I: cinta transportadora --- */
+const CINTA = [
+  {k:'cana', n:'Caña de pescar', t:'Pesca Sur', svg:`<line x1="16" y1="68" x2="64" y2="12" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="56" r="7" fill="#555"/><path d="M64 12 Q70 40 60 52" stroke="#999" stroke-width="1.5" fill="none"/><path d="M58 52 q4 6 -2 8" stroke="#555" stroke-width="2" fill="none"/>`},
+  {k:'pasaje', n:'Pasaje de bus a la costa', t:'Buses Costa Azul', svg:`<rect x="8" y="22" width="64" height="36" rx="5" fill="#9fd7ff"/><line x1="50" y1="22" x2="50" y2="58" stroke="#fff" stroke-dasharray="3 3" stroke-width="2"/><rect x="14" y="30" width="28" height="14" rx="3" fill="#2f6fed"/><circle cx="20" cy="47" r="3" fill="#333"/><circle cx="36" cy="47" r="3" fill="#333"/><text x="61" y="44" text-anchor="middle" font-size="9" font-weight="900" fill="#1d4fb8">IDA</text>`},
+  {k:'parlante', n:'Parlante nocturno · 20 sonidos de la naturaleza', t:'Noches Tranquilas', svg:`<rect x="20" y="16" width="34" height="50" rx="8" fill="#5b4a8a"/><circle cx="37" cy="48" r="10" fill="#2b2140"/><circle cx="37" cy="48" r="4" fill="#8c7ad1"/><circle cx="37" cy="27" r="4" fill="#8c7ad1"/><path d="M60 30 q6 10 0 20 M66 24 q10 16 0 32" stroke="#7b5cff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 12 a7 7 0 1 0 8 9 a6 6 0 1 1 -8 -9z" fill="#ffd23f"/>`},
+  {k:'audio', n:'Audiolibro «Historias de pescadores»', t:'Libros que Suenan', svg:`<rect x="16" y="20" width="48" height="40" rx="4" fill="#e5484d"/><rect x="20" y="24" width="40" height="32" fill="#fff0d9"/><path d="M28 36 q12 -10 24 0" stroke="#2f6fed" stroke-width="3" fill="none"/><path d="M30 46 h20" stroke="#8a5a3c" stroke-width="2"/><path d="M18 16 Q40 0 62 16" stroke="#333" stroke-width="3" fill="none"/><rect x="12" y="14" width="8" height="12" rx="3" fill="#333"/><rect x="60" y="14" width="8" height="12" rx="3" fill="#333"/>`},
+  {k:'pecera', n:'Pecera con peces de colores', t:'Acuario Burbuja', svg:`<path d="M18 22 Q8 46 20 66 H60 Q72 46 62 22Z" fill="#9fd7ff" stroke="#fff" stroke-width="3"/><ellipse cx="38" cy="46" rx="9" ry="5" fill="#ff8c2b"/><polygon points="47,46 55,41 55,51" fill="#ff8c2b"/><circle cx="50" cy="30" r="2" fill="#fff"/>`},
+  {k:'barco', n:'Barco para armar dentro de una botella', t:'Modelismo Puerto', svg:`<path d="M14 40 Q14 26 30 26 H58 Q70 26 70 40 Q70 54 58 54 H30 Q14 54 14 40Z" fill="#cdeec0" opacity=".7" stroke="#7fbf8f" stroke-width="2"/><rect x="6" y="36" width="10" height="8" rx="2" fill="#8a5a3c"/><path d="M30 46 H56 L52 52 H34Z" fill="#8a5a3c"/><line x1="43" y1="46" x2="43" y2="30" stroke="#555" stroke-width="2"/><path d="M44 31 L54 44 H44Z" fill="#fff"/>`}
+];
+function iconoCinta(o){ return `<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="#fff8ec"/>${o.svg}</svg>`; }
+
+/* --- Minijuego R: mensajes de texto --- */
+const SMS = [
+  {k:'s1', de:'Rápido Express', txt:'RAPID0 EXPRES: ¡¡Su paquete está retenido!! Pague $990 en bit.ly/paga-ya o será devuelto HOY.', ok:'sos'},
+  {k:'s2', de:'Rápido Express', txt:'Rápido Express: El pedido Nº 48213 llegará mañana entre 10:00 y 13:00. No necesitas hacer nada más.', ok:'conf'},
+  {k:'s3', de:'Rápido Express', txt:'Hola, somos de Rápido Express 🎁 ¡Ganaste un premio! Para enviártelo, respóndenos con la clave de tu cuenta.', ok:'sos'},
+  {k:'s4', de:'Rápido Express', txt:'Rápido Express: Tu repartidor va en camino con el pedido Nº 48377. Llegará en unos 15 minutos.', ok:'conf'}
+];
+
+/* --- Personajes en el paradero (misión Tomás) --- */
+function nino(o){
+  return `<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="14" fill="${o.bg}"/>
+   <rect x="0" y="96" width="120" height="24" fill="#d5d8e2"/>
+   ${o.pierna?`<rect x="44" y="76" width="12" height="30" fill="#2f3d66"/><rect x="62" y="76" width="14" height="32" rx="4" fill="#fff" stroke="#ccc"/><line x1="88" y1="56" x2="96" y2="110" stroke="#999" stroke-width="4"/>`:`<rect x="45" y="76" width="12" height="30" fill="#2f3d66"/><rect x="62" y="76" width="12" height="30" fill="#2f3d66"/>`}
+   <rect x="40" y="46" width="40" height="34" rx="10" fill="${o.polera}"/>
+   ${o.cabestrillo?`<path d="M44 48 L78 74" stroke="#fff" stroke-width="5"/><rect x="40" y="62" width="26" height="12" rx="6" fill="#fff" stroke="#ccc"/>`:`<rect x="32" y="50" width="9" height="26" rx="4" fill="${o.polera}"/>`}
+   <rect x="79" y="50" width="9" height="26" rx="4" fill="${o.polera}"/>
+   <circle cx="60" cy="32" r="16" fill="#e8b48a"/>
+   <path d="M44 28 Q46 12 60 14 Q76 14 76 28 Q70 20 60 20 Q50 20 44 28Z" fill="#3b2412"/>
+   <circle cx="54" cy="32" r="2"/><circle cx="66" cy="32" r="2"/><path d="M55 39 q5 3 10 0" stroke="#7a3b2e" stroke-width="2" fill="none"/>
+   ${o.audif?`<path d="M43 32 Q43 12 60 12 Q77 12 77 32" stroke="#e5484d" stroke-width="3.5" fill="none"/><rect x="39" y="28" width="7" height="11" rx="3" fill="#e5484d"/><rect x="74" y="28" width="7" height="11" rx="3" fill="#e5484d"/>`:''}
+   ${o.balon?`<circle cx="98" cy="100" r="11" fill="#fff" stroke="#333" stroke-width="1.5"/><polygon points="98,94 103,98 101,104 95,104 93,98" fill="#333"/>`:''}
+   ${o.cuaderno?`<rect x="76" y="64" width="22" height="16" fill="#fff" stroke="#2f6fed" stroke-width="2"/><line x1="80" y1="70" x2="94" y2="70" stroke="#999"/><line x1="80" y1="75" x2="92" y2="75" stroke="#999"/><line x1="90" y1="60" x2="96" y2="74" stroke="#ffb000" stroke-width="3"/>`:''}
+  </svg>`;
+}
+
+/* --- Casilleros --- */
+function casilleros(){
+  let g=''; const stick={'0-1':'⭐','1-0':'🐱','1-3':'⚽','2-2':'🌸','0-3':'🎵'};
+  for(let r=0;r<3;r++) for(let c=0;c<4;c++){
+    const x=26+c*88, y=46+r*74, id=`k${r}${c}`;
+    g+=`<g class="clk" data-opt="${id}" role="button" tabindex="0">
+      <rect class="hl" x="${x-5}" y="${y-5}" width="86" height="72" rx="8" fill="#ffd23f" fill-opacity=".5" stroke="#ff7a3d" stroke-width="4"/>
+      <rect x="${x}" y="${y}" width="76" height="62" rx="5" fill="#9aa9c9" stroke="#6b7aa0" stroke-width="2"/>
+      <rect x="${x+8}" y="${y+8}" width="60" height="5" rx="2" fill="#7d8db2"/><rect x="${x+8}" y="${y+17}" width="60" height="5" rx="2" fill="#7d8db2"/>
+      <circle cx="${x+64}" cy="${y+40}" r="4" fill="#3b4566"/>
+      ${stick[r+'-'+c]?`<text x="${x+22}" y="${y+50}" font-size="18" text-anchor="middle">${stick[r+'-'+c]}</text>`:''}
+    </g>`;
+  }
+  return `<svg viewBox="0 0 400 280" aria-label="Casilleros del hall"><rect width="400" height="280" fill="#f1ece2"/>
+   <rect x="10" y="8" width="380" height="28" rx="8" fill="#23233a"/><text x="200" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">CASILLEROS · EDIFICIO LAS LILAS</text>
+   <rect x="14" y="40" width="372" height="232" rx="8" fill="#c9d2e6"/>${g}</svg>`;
+}
+
+const NUEVAS = {
+mgRuta:{
+  skill:'L', mg:true, foco:'Seguir instrucciones escritas en secuencia y localizar un destino usando referencias espaciales.',
+  titulo:'Minijuego: La casa sin GPS', canal:'chat',
+  de:{nombre:'Sr. Ignacio', rol:'Cliente', av:{skin:'#d9a273',hair:'#5a3a20',shirt:'#2f6fed',style:'corto',bigote:true,bg:'#d8ecff'}},
+  texto:[
+    'Hola 😅 Mi casa no aparece en el GPS. Mira el mapa desde arriba y sigue estas indicaciones:',
+    '<b>1.</b> Desde la bodega, avanza hacia arriba hasta llegar a la plaza.',
+    '<b>2.</b> En la plaza, dobla a la derecha y avanza dos cuadras.',
+    '<b>3.</b> Mi casa es la casa amarilla que está justo arriba del lugar donde terminaste.'
+  ],
+  tarea:'Maneja el camión con las flechas. Cuando estés en la casa, presiona «Entregar».', ic:'🕹️',
+  tipo:'mg',
+  escena:()=>`<div class="mgtag">🎮 MINIJUEGO</div>
+   <div class="gridmap" id="gm">${MAPA_G.map((fila,r)=>fila.map((t,c)=>`<div class="cell">${CASA_COL[t]?tileCasa(CASA_COL[t]):TILE[t]}</div>`).join('')).join('')}
+     <div class="mtruck" id="mt">${truck()}</div></div>
+   <div class="pad">
+     <button class="pb" data-d="-1,0" aria-label="Izquierda">◀</button><button class="pb" data-d="0,-1" aria-label="Arriba">▲</button><button class="pb" data-d="0,1" aria-label="Abajo">▼</button><button class="pb" data-d="1,0" aria-label="Derecha">▶</button>
+   </div>`,
+  init(root, ctx, listo){
+    ctx.c=2; ctx.r=4; ctx.pasos=[];
+    const mt=root.querySelector('#mt');
+    const pon=()=>{ mt.style.left=(ctx.c*20)+'%'; mt.style.top=(ctx.r*20)+'%'; };
+    pon();
+    root.querySelectorAll('.pb').forEach(b=>b.addEventListener('click',()=>{
+      const [dc,dr]=b.dataset.d.split(',').map(Number);
+      const nc=ctx.c+dc, nr=ctx.r+dr;
+      if(nc<0||nc>4||nr<0||nr>4) return;
+      ctx.c=nc; ctx.r=nr; ctx.pasos.push(b.getAttribute('aria-label'));
+      mt.classList.toggle('izq', dc<0 ? true : (dc>0 ? false : mt.classList.contains('izq')));
+      pon(); listo(!(ctx.c===2&&ctx.r===4));
+    }));
+  },
+  resultado(ctx){
+    const acierto = ctx.r===0 && ctx.c===4;
+    let extra='';
+    if(ctx.r===0&&ctx.c===2) extra=' (no dobló en la plaza)';
+    else if(ctx.r===0&&ctx.c===0) extra=' (dobló a la izquierda)';
+    else if(ctx.r===2&&ctx.c===4) extra=' (bajó en vez de subir)';
+    return { eleccion:`Entregó en ${nombreCelda(ctx.r,ctx.c)} (fila ${ctx.r+1}, columna ${ctx.c+1})${extra} · ${ctx.pasos.length} movimientos`,
+             esperada:'Casa amarilla de arriba a la derecha (fila 1, columna 5)', acierto };
+  }
+},
+mgCinta:{
+  skill:'I', mg:true, foco:'Inferir la necesidad de un personaje a partir de pistas implícitas (lo que extraña y lo que no puede hacer).',
+  titulo:'Minijuego: La cinta de paquetes', canal:'chat',
+  de:{nombre:'Francisca', rol:'Clienta', av:{skin:'#f2c79c',hair:'#23233a',shirt:'#22b07d',style:'largo',bg:'#e3f6d8'}},
+  texto:[
+    'Hola 👋 El paquete es para mi abuelo Julio. Él fue pescador toda su vida.',
+    'Desde que se vino a vivir a la ciudad, dice que no puede dormir bien: extraña lo que escuchaba cada noche desde su casa junto al mar.',
+    'El doctor le prohibió hacer viajes largos, así que le compré algo para que vuelva a sentirse en la costa sin moverse de su cama.',
+    '¿Me ayudas a cargar el paquete correcto?'
+  ],
+  tarea:'Mueve la cinta con las flechas y carga al camión el paquete para el abuelo Julio.', ic:'🎮',
+  tipo:'mg', btn:'Cargar al camión 📦',
+  escena:()=>`<div class="mgtag">🎮 MINIJUEGO</div>
+   <div class="cinta"><div class="tira" id="tira">${CINTA.concat(CINTA).concat(CINTA).map(o=>`<div class="it">${iconoCinta(o)}</div>`).join('')}</div>
+     <div class="marco"></div><div class="rodillos"></div></div>
+   <div class="etq" id="etq"></div>
+   <div class="pad2"><button class="pb" id="izq" aria-label="Anterior">◀</button><button class="pb" id="der" aria-label="Siguiente">▶</button></div>`,
+  init(root, ctx, listo){
+    ctx.i = CINTA.length; ctx.vistos = new Set();
+    const tira=root.querySelector('#tira'), etq=root.querySelector('#etq'), n=CINTA.length;
+    const pon=(anim)=>{
+      tira.style.transition = anim?'transform .45s cubic-bezier(.3,.7,.3,1)':'none';
+      tira.style.transform = `translateX(${tira.parentNode.clientWidth/2 - (ctx.i*96+48)}px)`;
+      const o=CINTA[((ctx.i%n)+n)%n]; ctx.vistos.add(o.k);
+      etq.innerHTML = `<b>${esc(o.n)}</b><span>${esc(o.t)}</span>`;
+    };
+    const mover=d=>{ ctx.i+=d; pon(true);
+      setTimeout(()=>{ if(ctx.i<n||ctx.i>=2*n){ ctx.i = n + (((ctx.i%n)+n)%n); pon(false);} },470); };
+    root.querySelector('#izq').addEventListener('click',()=>mover(-1));
+    root.querySelector('#der').addEventListener('click',()=>mover(1));
+    pon(false); listo(true);
+  },
+  resultado(ctx){
+    const o=CINTA[((ctx.i%CINTA.length)+CINTA.length)%CINTA.length];
+    return { eleccion:`${o.n} (revisó ${ctx.vistos.size} de ${CINTA.length} paquetes)`, esperada:'Parlante nocturno con sonidos de la naturaleza', acierto:o.k==='parlante' };
+  }
+},
+mgSms:{
+  skill:'R', mg:true, foco:'Evaluar la confiabilidad de mensajes aplicando criterios dados (detectar mensajes fraudulentos).',
+  titulo:'Minijuego: ¿Mensaje real o trampa?', canal:'chat',
+  de:{nombre:'Carla (jefa de reparto)', rol:'Rápido Express', av:{skin:'#e0a878',hair:'#23233a',shirt:'#ff7a3d',style:'moño',bg:'#ffe1a8'}},
+  texto:[
+    '¡Último trabajo del día! 🏁 Están llegando mensajes falsos a nombre de nuestra empresa para engañar a los clientes.',
+    'Recuerda cómo reconocer los nuestros: Rápido Express nunca pide pagos por enlaces, nunca pide claves ni contraseñas, y en todos nuestros mensajes reales aparece el número de pedido.',
+    'Revisa los mensajes que llegaron al teléfono de la empresa y sepáralos: confiables o sospechosos.'
+  ],
+  tarea:'Lee cada mensaje y mándalo a la bandeja que corresponde.', ic:'📱',
+  tipo:'mg', btn:'Terminar revisión ✅',
+  escena:()=>`<div class="mgtag">🎮 MINIJUEGO</div>
+   <div class="smsfon"><div class="smshd">📱 Mensajes · teléfono de la empresa <span id="cnt"></span></div><div class="smsarea" id="smsarea"></div></div>
+   <div class="bandejas">
+     <button class="band conf" id="bConf">✅ Confiable<span id="nConf">0</span></button>
+     <button class="band sos" id="bSos">🚫 Sospechoso<span id="nSos">0</span></button>
+   </div>`,
+  init(root, ctx, listo){
+    ctx.k=0; ctx.res=[];
+    const area=root.querySelector('#smsarea'), cnt=root.querySelector('#cnt');
+    const ver=()=>{
+      if(ctx.k>=SMS.length){ area.innerHTML='<div class="smsfin">📭 Revisaste todos los mensajes.<br>Presiona «Terminar revisión».</div>'; cnt.textContent=''; listo(true);
+        root.querySelectorAll('.band').forEach(b=>b.disabled=true); return; }
+      const s=SMS[ctx.k]; cnt.textContent=`${ctx.k+1} de ${SMS.length}`;
+      area.innerHTML=`<div class="sms entra"><div class="de">${esc(s.de)}</div>${esc(s.txt)}</div>`;
+    };
+    const mandar=(tipo)=>{
+      if(ctx.k>=SMS.length) return;
+      ctx.res.push(tipo);
+      const card=area.querySelector('.sms'); if(card) card.classList.add(tipo==='conf'?'vaIzq':'vaDer');
+      root.querySelector(tipo==='conf'?'#nConf':'#nSos').textContent = ctx.res.filter(x=>x===tipo).length;
+      ctx.k++; setTimeout(ver,380);
+    };
+    root.querySelector('#bConf').addEventListener('click',()=>mandar('conf'));
+    root.querySelector('#bSos').addEventListener('click',()=>mandar('sos'));
+    ver(); listo(false);
+  },
+  resultado(ctx){
+    const t={conf:'Confiable',sos:'Sospechoso'};
+    const bien = ctx.res.filter((x,i)=>x===SMS[i].ok).length;
+    return { eleccion: ctx.res.map((x,i)=>`M${i+1}: ${t[x]}`).join(', ')+` (${bien}/4 bien clasificados)`,
+             esperada: SMS.map((s,i)=>`M${i+1}: ${t[s.ok]}`).join(', '), acierto: bien===SMS.length };
+  }
+},
+casilleros:{
+  skill:'L', foco:'Localizar información explícita y aplicarla a una organización espacial (filas y orden).',
+  titulo:'Los casilleros del hall', canal:'chat',
+  de:{nombre:'Sr. Pablo', rol:'Cliente', av:{skin:'#c98b5e',hair:'#23233a',shirt:'#7b5cff',style:'corto',lentes:true,bg:'#f2eaff'}},
+  texto:[
+    'Hola. Hoy no estoy en el edificio, así que deja el paquete en mi casillero del hall. El conserje ya los dejó todos abiertos.',
+    'Te explico cómo están ordenados: la fila de arriba es para el piso 3, la del medio para el piso 2 y la de abajo para el piso 1.',
+    'En cada fila, los departamentos van de la A a la D, de izquierda a derecha.',
+    'Yo vivo en el departamento 2C. ¡Gracias!'
+  ],
+  tarea:'Toca el casillero donde dejarás el paquete.', ic:'🔐',
+  tipo:'single',
+  escena:()=>`<div class="scenewrap">${casilleros()}</div><p class="hint">Toca un casillero.</p>`,
+  opciones:(()=>{ const o={}; for(let r=0;r<3;r++) for(let c=0;c<4;c++) o[`k${r}${c}`]=`Casillero fila ${['de arriba','del medio','de abajo'][r]}, posición ${c+1} (= depto. ${3-r}${'ABCD'[c]})`; return o; })(),
+  correcta:'k12'
+},
+tomas:{
+  skill:'I', foco:'Inferir una característica no dicha (qué parte del cuerpo se lesionó) a partir de lo que el personaje puede y no puede hacer.',
+  titulo:'¿Quién es Tomás?', canal:'chat',
+  de:{nombre:'Sra. Paula', rol:'Clienta', av:{skin:'#f6d3b3',hair:'#8a5a3c',shirt:'#e5484d',style:'largo',bg:'#ffe1e6'}},
+  texto:[
+    'Hola. El paquete es para mi hijo Tomás, que me está esperando en el paradero de la esquina.',
+    'Ayer tuvo un accidente en la cancha. Por un mes no podrá escribir ni lanzar la pelota, aunque sí puede caminar todo lo que quiera.',
+    'Para no aburrirse, se la pasa conectado a su música. Por favor, entrégale el paquete a él.'
+  ],
+  tarea:'En el paradero hay cuatro niños. Toca a quién le entregarás el paquete.', ic:'🧒',
+  tipo:'single',
+  escena:()=>`<div class="grid">
+    ${[['a',{bg:'#e3f1ff',polera:'#2f6fed',pierna:true,audif:true},'Niño 1'],
+       ['b',{bg:'#fff0d9',polera:'#ff7a3d',cabestrillo:true,cuaderno:true},'Niño 2'],
+       ['c',{bg:'#e3f6d8',polera:'#22b07d',cabestrillo:true,audif:true},'Niño 3'],
+       ['d',{bg:'#f2eaff',polera:'#7b5cff',audif:true,balon:true},'Niño 4']]
+      .map(o=>`<div class="opt" data-opt="${o[0]}" role="button" tabindex="0">${nino(o[1])}<div class="cap">${o[2]}</div></div>`).join('')}
+  </div>`,
+  opciones:{a:'Niño 1 (pierna enyesada, muleta, audífonos)',b:'Niño 2 (brazo en cabestrillo, escribiendo)',c:'Niño 3 (brazo en cabestrillo, audífonos)',d:'Niño 4 (sin lesión, con pelota y audífonos)'},
+  correcta:'c'
+},
+reporte:{
+  skill:'R', foco:'Distinguir hechos de opiniones y suposiciones según el propósito del texto (un reporte).',
+  titulo:'El reporte de la jefa', canal:'chat',
+  de:{nombre:'Carla (jefa de reparto)', rol:'Rápido Express', av:{skin:'#e0a878',hair:'#23233a',shirt:'#ff7a3d',style:'moño',bg:'#ffe1a8'}},
+  texto:[
+    'Hola de nuevo. Necesito que escribas una frase en el reporte de la entrega del departamento 7.',
+    'Ojo: el reporte se usa para resolver reclamos, así que solo deben ir hechos que cualquier persona pueda comprobar.',
+    'Las opiniones y las suposiciones no sirven en un reporte, aunque sean ciertas para ti.'
+  ],
+  tarea:'Toca la frase que escribirás en el reporte.', ic:'📋',
+  tipo:'single',
+  escena:()=>`<div class="clip"><div class="clipt">REPORTE DE ENTREGA · Depto. 7</div>
+    <div class="reply rep" data-opt="a" role="button" tabindex="0">El cliente del 7 fue muy pesado y mal agradecido.</div>
+    <div class="reply rep" data-opt="b" role="button" tabindex="0">Seguramente la caja se abolló porque la fábrica es de mala calidad.</div>
+    <div class="reply rep" data-opt="c" role="button" tabindex="0">Paquete entregado a las 14:10 en el depto. 7. La caja tenía una esquina abollada.</div>
+    <div class="reply rep" data-opt="d" role="button" tabindex="0">Fue la peor entrega de todo el día.</div></div>`,
+  opciones:{a:'«El cliente fue muy pesado…» (opinión)',b:'«Seguramente la caja se abolló porque…» (suposición)',c:'«Paquete entregado a las 14:10… esquina abollada» (hecho comprobable)',d:'«Fue la peor entrega…» (opinión)'},
+  correcta:'c'
+}
+};
+
+/* ---------- MISIONES ---------- */
+const MISIONES = [
+{
+  id:1, skill:'L', foco:'Localizar información explícita integrando varias condiciones (ubicación + dos características).',
+  titulo:'La casa del buzón rojo', canal:'chat',
+  de:{nombre:'Sra. Elena', rol:'Clienta', av:{skin:'#f2c79c',hair:'#9a9aa6',shirt:'#e5484d',style:'moño',bg:'#ffe1a8'}},
+  texto:[
+    'Hola, repartidor 👋 El paquete de hoy es para mí.',
+    'Te aviso para que no te confundas: mi casa NO es la del portón verde. Esa es la de mi vecino Pedro.',
+    'La mía está justo al lado de la casa de Pedro. La vas a reconocer porque tiene un buzón rojo y un limonero en el antejardín.',
+    '¡Gracias! Te espero 🍋'
+  ],
+  tarea:'Toca la casa donde vas a entregar el paquete.', ic:'🏠',
+  tipo:'single',
+  escena:()=>`<div class="scenewrap">${street()}</div><p class="hint">Toca una casa para elegirla.</p>`,
+  opciones:{A:'Casa A (buzón rojo y limonero, pero lejos del portón verde)',B:'Casa B (al lado del portón verde, buzón rojo, pero con pino)',C:'Casa C (la del portón verde)',D:'Casa D (al lado del portón verde, buzón rojo y limonero)'},
+  correcta:'D'
+},
+{
+  id:2, skill:'I', foco:'Inferir a partir de pistas implícitas qué objeto se describe (relacionar deseo, condición y acción).',
+  titulo:'El regalo de Valentina', canal:'chat',
+  de:{nombre:'Don Hernán', rol:'Cliente', av:{skin:'#e8b48a',hair:'#d9d9e3',shirt:'#2f6fed',style:'calvo',bigote:true,lentes:true,bg:'#d8ecff'}},
+  texto:[
+    'Buenas tardes. Tengo un problema: perdí la boleta y no sé de qué tienda es el regalo de cumpleaños de mi nieta Valentina.',
+    'Lo que sí sé es lo que ella me pidió. Me dijo que no le gusta dibujar ni pintar, pero que quiere guardar los colores de los atardeceres exactamente como los ve… y que eso tiene que poder hacerlo apretando un solo botón.',
+    '¿Me podría traer el paquete correcto? Muchas gracias.'
+  ],
+  tarea:'Toca el paquete que le vas a entregar a Don Hernán.', ic:'🎁',
+  tipo:'single',
+  escena:()=>`<div class="grid">
+    ${[['pint','paleta','Pinturas Arcoíris'],['foto','camara','Fotoclick'],['lint','linterna','Linternas Luz de Color'],['son','audif','Sonido Total']]
+      .map(o=>`<div class="opt" data-opt="${o[0]}" role="button" tabindex="0">${box(LOGOS[o[1]])}<div class="cap">${o[2]}</div></div>`).join('')}
+  </div>`,
+  opciones:{pint:'Paquete de Pinturas Arcoíris',foto:'Paquete de Fotoclick (cámara)',lint:'Paquete de Linternas Luz de Color',son:'Paquete de Sonido Total'},
+  correcta:'foto'
+},
+{
+  id:3, skill:'R', foco:'Evaluar la confiabilidad de distintas fuentes (origen, actualidad y precisión) para tomar una decisión.',
+  titulo:'¿A quién le creo?', canal:'app',
+  de:{nombre:'App Rápido Express', rol:'Pedido Nº 3', av:{skin:'#f2c79c',hair:'#ff7a3d',shirt:'#ff7a3d',style:'gorra',bg:'#ffe1a8'}},
+  texto:[
+    '<b>Pedido:</b> Familia Soto — Pasaje Los Olmos 45.',
+    'Al llegar, la casa está cerrada. Reuniste tres pistas:',
+    '<div class="pista p1"><div class="q">📌 Papel pegado en un poste (sin firma)</div>«Los Soto ya no viven aquí. Se cambiaron a calle Los Aromos 12.»</div>',
+    '<div class="pista p2"><div class="q">📲 Mensaje en la app, desde la cuenta de la clienta Paula Soto · hace 10 minutos</div>«Hola, hoy no estaré en la casa. Por favor, entregue el paquete en mi trabajo: Avenida Central 300, oficina 4. ¡Gracias!»</div>',
+    '<div class="pista p3"><div class="q">🚲 Un niño que pasaba en bicicleta</div>«Me parece que los Soto se fueron de vacaciones a la playa. Mi tía dijo algo así, creo.»</div>'
+  ],
+  tarea:'Toca en el mapa el lugar donde llevarás el paquete.', ic:'🗺️',
+  tipo:'single',
+  escena:()=>`<div class="scenewrap">${mapa()}</div><p class="hint">Toca un lugar del mapa.</p>`,
+  opciones:{olmos:'Quedarse en Pje. Los Olmos 45',aromos:'Calle Los Aromos 12 (papel sin firma)',central:'Av. Central 300, oficina 4 (mensaje de la clienta)',terminal:'Terminal de buses (rumor del niño)'},
+  correcta:'central'
+},
+{
+  id:4, skill:'L', foco:'Localizar información explícita condicionada (relacionar un dato del texto con la hora actual).',
+  titulo:'Nota en la puerta', canal:'nota',
+  de:{nombre:'Carmen', rol:'Nota pegada en la puerta del Nº 58', av:{skin:'#c98b5e',hair:'#3b2412',shirt:'#22b07d',style:'largo',bg:'#e3f6d8'}},
+  texto:[
+    'Repartidor: salí a la farmacia.',
+    'Si llegas antes de las 11:00, entrégale el paquete a mi hija Antonia, que está en la casa (toca el timbre).',
+    'Entre las 11:00 y las 13:00 no habrá nadie: déjalo en la conserjería, con don Lucho.',
+    'Después de las 13:00 ya habré vuelto y me lo puedes entregar a mí.',
+  ],
+  firma:'Gracias, Carmen',
+  tarea:'Mira tu reloj y toca dónde dejarás el paquete.', ic:'⌚',
+  tipo:'single',
+  escena:()=>`<div class="scenewrap">${reloj()}</div>
+   <div class="grid">
+    ${[['timbre','Tocar el timbre de la casa'],['conserje','Conserjería'],['farmacia','Ir a la farmacia'],['felpudo','Dejarlo en el felpudo']]
+     .map(o=>`<div class="opt" data-opt="${o[0]}" role="button" tabindex="0">${LUGAR[o[0]]}<div class="cap">${o[1]}</div></div>`).join('')}
+   </div>`,
+  opciones:{timbre:'Tocar el timbre (entregar a Antonia)',conserje:'Conserjería, con don Lucho',farmacia:'Ir a buscar a Carmen a la farmacia',felpudo:'Dejarlo en el felpudo'},
+  correcta:'conserje'
+},
+{
+  id:5, skill:'I', foco:'Inferir a quién se refiere una descripción indirecta (características y acciones no nombradas).',
+  titulo:'El guardián del jardín', canal:'nota',
+  de:{nombre:'Sra. Rosa', rol:'Nota en el portón', av:{skin:'#f6d3b3',hair:'#c46a2b',shirt:'#7b5cff',style:'corto',bg:'#f2eaff'}},
+  texto:[
+    'Hola. Pasa por el pasillo hacia el patio de atrás.',
+    'Por favor, no dejes la caja con Toby: muerde todo lo que llega a la casa, incluso el diario.',
+    'Déjala junto a quien pasa casi todo el día durmiendo, pero que en las noches recorre el techo y mantiene el jardín libre de ratones. Ahí nadie la va a tocar.'
+  ],
+  firma:'Rosa',
+  tarea:'En el patio hay cuatro lugares. Toca dónde dejas la caja.', ic:'🐾',
+  tipo:'single',
+  escena:()=>`<div class="grid">
+    ${[['perro','Casita de Toby'],['gato','Canasto junto a la ventana'],['pez','Pecera del living'],['loro','Jaula del balcón']]
+      .map(o=>`<div class="opt" data-opt="${o[0]}" role="button" tabindex="0">${ANIM[o[0]]}<div class="cap">${o[1]}</div></div>`).join('')}
+  </div>`,
+  opciones:{perro:'Casita de Toby (perro)',gato:'Canasto (gato)',pez:'Pecera',loro:'Jaula del loro'},
+  correcta:'gato'
+},
+{
+  id:6, skill:'R', foco:'Evaluar si un texto cumple su propósito comunicativo (pertinencia y completitud de la información).',
+  titulo:'El aviso perfecto', canal:'chat',
+  de:{nombre:'Carla (jefa de reparto)', rol:'Rápido Express', av:{skin:'#e0a878',hair:'#23233a',shirt:'#ff7a3d',style:'moño',bg:'#ffe1a8'}},
+  texto:[
+    'Hola 👋 En el edificio Mirador nadie abrió la puerta del departamento 12.',
+    'Recuerda la regla: cuando el cliente no está, hay que dejarle un aviso en la puerta. El aviso tiene que decir dónde quedó el paquete y hasta cuándo puede retirarlo.',
+    'Hoy los paquetes que no se entregan quedan en la conserjería del edificio hasta el viernes a las 18:00.',
+    'Elige bien el aviso, porque el cliente solo va a ver ese papel.'
+  ],
+  tarea:'Ya escribiste cuatro borradores. Toca el aviso que pegarás en la puerta.', ic:'📝',
+  tipo:'single',
+  escena:()=>`<div class="grid">
+    <div class="opt plain" data-opt="a" role="button" tabindex="0"><div class="nota">¡Hola! 😊 Vine con su paquete, pero no había nadie. ¡Que tenga un lindo día!</div></div>
+    <div class="opt plain" data-opt="b" role="button" tabindex="0"><div class="nota n2">Su paquete quedó guardado. Por favor, retírelo pronto. Gracias.</div></div>
+    <div class="opt plain" data-opt="c" role="button" tabindex="0"><div class="nota n3">Su paquete quedó en la conserjería del edificio. Puede retirarlo hasta el viernes a las 18:00.<br>— Rápido Express</div></div>
+    <div class="opt plain" data-opt="d" role="button" tabindex="0"><div class="nota n4">PAQUETE EN CONSERJERÍA. Lo esperamos el lunes a las 9:00 para entregárselo.</div></div>
+  </div>`,
+  opciones:{a:'Aviso sin lugar ni plazo («no había nadie»)',b:'Aviso sin lugar ni plazo («quedó guardado»)',c:'Aviso con lugar (conserjería) y plazo correcto (viernes 18:00)',d:'Aviso con lugar pero con plazo incorrecto (lunes 9:00)'},
+  correcta:'c'
+},
+{
+  id:7, skill:'L', foco:'Localizar varios datos explícitos y aplicar condiciones y excepciones (no / si no hay / nunca).',
+  titulo:'Pasada por el almacén', canal:'chat',
+  de:{nombre:'Don Raúl', rol:'Cliente', av:{skin:'#b97a50',hair:'#2b2b2b',shirt:'#22b07d',style:'corto',bigote:true,bg:'#e3f6d8'}},
+  texto:[
+    'Hola, ¿me haces un favor? Antes de traerme el pedido, compra unas cosas en el almacén de la esquina. Te pago todo al llegar.',
+    'Necesito pan integral, no el blanco.',
+    'También leche sin lactosa, la de un litro: la caja grande no me cabe en el refrigerador.',
+    'Y fideos corbatita. Si no hay, tráeme espirales, pero nunca tallarines, porque siempre se me pegan.',
+    '¡Muchas gracias! 🙏'
+  ],
+  tarea:'Toca todos los productos que vas a comprar. Luego presiona «Comprar».', ic:'🛒',
+  tipo:'multi', btn:'Comprar 🛒',
+  escena:()=>`<div class="tarea" style="background:#fff1f1;font-size:15px"><span class="ic">🪧</span>Cartel del almacén: «Fideos corbatita: AGOTADOS hasta el lunes»</div>
+   <div class="grid g3">
+    <div class="opt" data-opt="panb" role="button" tabindex="0">${pan('#f4cf8a',false,'PAN BLANCO')}<div class="cap">Pan blanco</div></div>
+    <div class="opt" data-opt="pani" role="button" tabindex="0">${pan('#a8703c',true,'PAN INTEGRAL')}<div class="cap">Pan integral</div></div>
+    <div class="opt" data-opt="lent" role="button" tabindex="0">${leche('LECHE','ENTERA',false,'#2f6fed')}<div class="cap">Leche entera 1 L</div></div>
+    <div class="opt" data-opt="lsl1" role="button" tabindex="0">${leche('LECHE','SIN LACTOSA',false,'#7b5cff')}<div class="cap">Leche sin lactosa 1 L</div></div>
+    <div class="opt" data-opt="lsl2" role="button" tabindex="0">${leche('LECHE','SIN LACTOSA',true,'#7b5cff')}<div class="cap">Leche sin lactosa 2 L</div></div>
+    <div class="opt" data-opt="tall" role="button" tabindex="0">${fideos('largo','TALLARINES','#e5484d')}<div class="cap">Tallarines</div></div>
+    <div class="opt" data-opt="esp" role="button" tabindex="0">${fideos('espiral','ESPIRALES','#22b07d')}<div class="cap">Espirales</div></div>
+   </div>`,
+  opciones:{panb:'Pan blanco',pani:'Pan integral',lent:'Leche entera 1 L',lsl1:'Leche sin lactosa 1 L',lsl2:'Leche sin lactosa 2 L',tall:'Tallarines',esp:'Espirales'},
+  correcta:['pani','lsl1','esp']
+},
+{
+  id:8, skill:'I', foco:'Interpretar el sentido irónico de un mensaje y la intención real de quien lo escribe.',
+  titulo:'Un mensaje con doble sentido', canal:'chat',
+  de:{nombre:'Sra. Marta', rol:'Clienta', av:{skin:'#f2c79c',hair:'#6b3d1f',shirt:'#ffd23f',style:'largo',serio:true,bg:'#fff0d9'}},
+  texto:[
+    '¡Qué maravilla de servicio! 👏',
+    'Es la tercera vez esta semana que mi pedido termina en la casa del vecino. A este paso voy a terminar conociendo a toda la cuadra gracias a ustedes.',
+    'Hoy espero mi paquete. Ya saben dónde vivo… ¿o no? 🙃'
+  ],
+  tarea:'Toca la respuesta que le enviarás a la Sra. Marta.', ic:'💬',
+  tipo:'single',
+  escena:(m)=>`<div class="chatbox">
+     <div class="replylbl">Tus respuestas guardadas:</div>
+     <div class="reply" data-opt="a" role="button" tabindex="0">¡Muchas gracias por sus lindas palabras, señora Marta! Nos alegra mucho que esté feliz con el servicio 😊</div>
+     <div class="reply" data-opt="b" role="button" tabindex="0">¡Qué bueno que esté conociendo a sus vecinos! Llevarse bien con el barrio es muy importante 🏘️</div>
+     <div class="reply" data-opt="c" role="button" tabindex="0">Señora Marta, lamento mucho las confusiones. Hoy le entrego yo mismo el paquete en su puerta y reviso que su dirección esté bien anotada.</div>
+     <div class="reply" data-opt="d" role="button" tabindex="0">Ok 👍</div>
+   </div>`,
+  opciones:{a:'Agradece como si fuera un elogio',b:'Celebra que conozca a sus vecinos',c:'Se disculpa y asegura la entrega correcta',d:'«Ok 👍»'},
+  correcta:'c'
+},
+{
+  id:9, skill:'R', foco:'Evaluar la calidad de los argumentos y la evidencia en textos publicitarios.',
+  titulo:'Tres folletos y una mochila', canal:'chat',
+  de:{nombre:'Don Tito', rol:'Cliente', av:{skin:'#d9a273',hair:'#eeeeee',shirt:'#7b5cff',style:'corto',lentes:true,bg:'#f2eaff'}},
+  texto:[
+    'Hola, joven. Me llegaron varios folletos de mochilas y quiero comprarle una a mi nieto Benja.',
+    'Él camina al colegio todos los días, muchas veces con lluvia, y lleva hartos libros. Necesito una que de verdad aguante todo el año.',
+    'No me interesa la más famosa ni la que grita más fuerte. Tráigame solo el folleto que me dé razones en las que pueda confiar para decidir.'
+  ],
+  tarea:'Toca el folleto que le llevarás a Don Tito.', ic:'🎒',
+  tipo:'single',
+  escena:()=>`<div class="grid">
+    <div class="opt plain" data-opt="a" role="button" tabindex="0"><div class="fol f1"><h4>¡¡MOCHILA TITÁN!!</h4><div>¡La más resistente del UNIVERSO! 💥</div><div>¡Todos la aman!</div><div><b>¡Cómprala YA antes de que se acabe!</b></div></div></div>
+    <div class="opt plain" data-opt="b" role="button" tabindex="0"><div class="fol f2"><h4>Mochila Ruta</h4><ul><li>Tela impermeable</li><li>Costuras dobles</li><li>Soporta hasta 12 kg</li><li>Garantía de 2 años</li></ul><div class="mini">Si se rompe, la cambiamos.</div></div></div>
+    <div class="opt plain" data-opt="c" role="button" tabindex="0"><div class="fol f3"><h4>Mochila Estrella ⭐</h4><div><b>¡9 de cada 10 personas la prefieren!*</b></div><div>¡Elige lo mejor!</div><div class="mini">*Encuesta hecha a 10 vendedores de nuestra tienda.</div></div></div>
+    <div class="opt plain" data-opt="d" role="button" tabindex="0"><div class="fol f4"><h4>Mochila POP 🎧</h4><div>¡La usa el famoso youtuber MaxiPower!</div><div>Si él la usa, tú también deberías.</div><div class="mini">#ModoPop</div></div></div>
+  </div>`,
+  opciones:{a:'Folleto «Titán» (exageraciones y presión)',b:'Folleto «Ruta» (características comprobables y garantía)',c:'Folleto «Estrella» (encuesta poco confiable)',d:'Folleto «POP» (recomendación de un famoso)'},
+  correcta:'b'
+}
+];
+/* Orden de la jornada: 15 entregas, 5 por habilidad; minijuegos en 5, 10 y 15 */
+(function(){
+  const b = MISIONES.slice(); // 0 casa,1 regalo,2 fuentes,3 nota,4 gato,5 aviso,6 almacén,7 ironía,8 folletos
+  const orden = [b[0],b[1],b[2],b[3],NUEVAS.mgRuta, b[4],b[5],b[6],b[7],NUEVAS.mgCinta, b[8],NUEVAS.casilleros,NUEVAS.tomas,NUEVAS.reporte,NUEVAS.mgSms];
+  MISIONES.length = 0; orden.forEach((m,i)=>{ m.id=i+1; MISIONES.push(m); });
+})();
+
+/* =========================================================
+   JORNADAS 2 Y 3: BANCO DE MISIONES ADAPTATIVAS
+   10 misiones + 2 minijuegos por habilidad
+   ========================================================= */
+function pic(e, bg, e2){
+  return `<svg viewBox="0 0 120 100" aria-hidden="true"><rect width="120" height="100" rx="14" fill="${bg||'#eef5ff'}"/>
+   <text x="60" y="${e2?58:66}" text-anchor="middle" font-size="${e2?40:48}">${e}</text>
+   ${e2?`<text x="60" y="90" text-anchor="middle" font-size="22">${e2}</text>`:''}</svg>`;
+}
+function picT(t, bg, col, e){
+  return `<svg viewBox="0 0 120 100" aria-hidden="true"><rect width="120" height="100" rx="14" fill="${bg}"/>
+   ${e?`<text x="60" y="44" text-anchor="middle" font-size="30">${e}</text>`:''}
+   <rect x="14" y="${e?54:30}" width="92" height="34" rx="8" fill="#fff" stroke="${col}" stroke-width="3"/>
+   <text x="60" y="${e?76:52}" text-anchor="middle" font-size="${Math.min(16,Math.floor(150/t.length))}" font-weight="900" fill="${col}">${t}</text></svg>`;
+}
+const P=(nombre,rol,skin,hair,shirt,style,bg,x)=>({nombre,rol,av:Object.assign({skin,hair,shirt,style,bg},x||{})});
+const JEFA = P('Carla (jefa de reparto)','Rápido Express','#e0a878','#23233a','#ff7a3d','moño','#ffe1a8');
+
+function mCards(o){
+  const m = Object.assign({canal:'chat', tipo:o.multi?'multi':'single'}, o);
+  m.escena = ()=> (o.pre||'') + `<div class="grid${o.g3?' g3':''}">${o.opts.map(x=>`<div class="opt" data-opt="${x.k}" role="button" tabindex="0">${x.svg||pic(x.e,x.bg,x.e2)}<div class="cap">${esc(x.cap)}</div></div>`).join('')}</div>`;
+  m.opciones = {}; o.opts.forEach(x=>{ m.opciones[x.k] = x.rep||x.cap; });
+  return m;
+}
+function mNotas(o){
+  const m = Object.assign({canal:'chat', tipo:'single'}, o);
+  const cls=['','n2','n3','n4'];
+  m.escena = ()=> (o.pre||'') + `<div class="grid">${o.opts.map((x,i)=>`<div class="opt plain" data-opt="${x.k}" role="button" tabindex="0"><div class="nota ${cls[i%4]}">${esc(x.txt)}</div></div>`).join('')}</div>`;
+  m.opciones = {}; o.opts.forEach(x=>{ m.opciones[x.k] = x.rep; });
+  return m;
+}
+function mChat(o){
+  const m = Object.assign({canal:'chat', tipo:'single'}, o);
+  m.escena = ()=> (o.pre||'') + `<div class="${o.clip?'clip':'chatbox'}">${o.clip?`<div class="clipt">${esc(o.clip)}</div>`:`<div class="replylbl">${esc(o.lbl||'Tus respuestas guardadas:')}</div>`}
+    ${o.opts.map(x=>`<div class="reply${o.clip?' rep':''}" data-opt="${x.k}" role="button" tabindex="0">${esc(x.txt)}</div>`).join('')}</div>`;
+  m.opciones = {}; o.opts.forEach(x=>{ m.opciones[x.k] = x.rep; });
+  return m;
+}
+
+/* ---- Minijuego: clasificar en dos bandejas ---- */
+function mgSorter(o){
+  return Object.assign({canal:'chat', mg:true, tipo:'mg', ic:'🎮', btn:'Terminar ✅'}, o, {
+    escena:()=>`<div class="mgtag">🎮 MINIJUEGO</div>
+     <div class="smsfon"><div class="smshd">${esc(o.cab)} <span id="cnt"></span></div><div class="smsarea" id="smsarea"></div></div>
+     <div class="bandejas">
+       <button class="band ${o.bins[0].cls}" id="b0">${esc(o.bins[0].l)}<span id="n0">0</span></button>
+       <button class="band ${o.bins[1].cls}" id="b1">${esc(o.bins[1].l)}<span id="n1">0</span></button>
+     </div>`,
+    init(root, ctx, listo){
+      ctx.k=0; ctx.res=[];
+      const area=root.querySelector('#smsarea'), cnt=root.querySelector('#cnt');
+      const ver=()=>{
+        if(ctx.k>=o.items.length){ area.innerHTML='<div class="smsfin">📭 Clasificaste todo.<br>Presiona «Terminar».</div>'; cnt.textContent=''; listo(true);
+          root.querySelectorAll('.band').forEach(b=>b.disabled=true); return; }
+        const s=o.items[ctx.k]; cnt.textContent=`${ctx.k+1} de ${o.items.length}`;
+        area.innerHTML=`<div class="sms entra">${s.de?`<div class="de">${esc(s.de)}</div>`:''}${esc(s.txt)}</div>`;
+      };
+      const mandar=i=>{
+        if(ctx.k>=o.items.length) return;
+        ctx.res.push(i);
+        const card=area.querySelector('.sms'); if(card) card.classList.add(i===0?'vaIzq':'vaDer');
+        root.querySelector('#n'+i).textContent = ctx.res.filter(x=>x===i).length;
+        ctx.k++; setTimeout(ver,380);
+      };
+      root.querySelector('#b0').addEventListener('click',()=>mandar(0));
+      root.querySelector('#b1').addEventListener('click',()=>mandar(1));
+      ver(); listo(false);
+    },
+    resultado(ctx){
+      const bien = ctx.res.filter((x,i)=>x===o.items[i].ok).length;
+      return { eleccion: ctx.res.map((x,i)=>`${i+1}: ${o.bins[x].t}`).join(', ')+` (${bien}/${o.items.length} bien clasificados)`,
+               esperada: o.items.map((s,i)=>`${i+1}: ${o.bins[s.ok].t}`).join(', '), acierto: bien===o.items.length };
+    }
+  });
+}
+
+/* ---- Minijuego: cinta transportadora ---- */
+function mgCintaF(o){
+  const icono = it=>`<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="${it.bg||'#fff8ec'}"/><text x="40" y="54" text-anchor="middle" font-size="40">${it.e}</text></svg>`;
+  const L=o.items, n=L.length;
+  return Object.assign({canal:'chat', mg:true, tipo:'mg', ic:'🎮', btn:'Cargar al camión 📦'}, o, {
+    escena:()=>`<div class="mgtag">🎮 MINIJUEGO</div>
+     <div class="cinta"><div class="tira" id="tira">${L.concat(L).concat(L).map(it=>`<div class="it">${icono(it)}</div>`).join('')}</div>
+       <div class="marco"></div><div class="rodillos"></div></div>
+     <div class="etq" id="etq"></div>
+     <div class="pad2"><button class="pb" id="izq" aria-label="Anterior">◀</button><button class="pb" id="der" aria-label="Siguiente">▶</button></div>`,
+    init(root, ctx, listo){
+      ctx.i=n; ctx.vistos=new Set();
+      const tira=root.querySelector('#tira'), etq=root.querySelector('#etq');
+      const pon=anim=>{
+        tira.style.transition = anim?'transform .45s cubic-bezier(.3,.7,.3,1)':'none';
+        tira.style.transform = `translateX(${tira.parentNode.clientWidth/2 - (ctx.i*96+48)}px)`;
+        const it=L[((ctx.i%n)+n)%n]; ctx.vistos.add(it.k);
+        etq.innerHTML=`<b>${esc(it.n)}</b><span>${esc(it.t)}</span>`;
+      };
+      const mover=d=>{ ctx.i+=d; pon(true); setTimeout(()=>{ if(ctx.i<n||ctx.i>=2*n){ ctx.i=n+(((ctx.i%n)+n)%n); pon(false);} },470); };
+      root.querySelector('#izq').addEventListener('click',()=>mover(-1));
+      root.querySelector('#der').addEventListener('click',()=>mover(1));
+      pon(false); listo(true);
+    },
+    resultado(ctx){
+      const it=L[((ctx.i%n)+n)%n], ok=L.find(x=>x.k===o.correcta);
+      return { eleccion:`${it.n} (revisó ${ctx.vistos.size} de ${n} paquetes)`, esperada:ok.n, acierto:it.k===o.correcta };
+    }
+  });
+}
+
+/* ---- Minijuego: ruta en el mapa ---- */
+const TILE_E = {biblioteca:['📚','BIBLIOTECA'],cancha:['⚽','CANCHA'],super:['🛒','SUPERMERCADO'],hospital:['🏥','HOSPITAL'],correo:['📮','CORREO'],iglesia:['⛪','IGLESIA']};
+const NOM_E = {biblioteca:'la biblioteca',cancha:'la cancha',super:'el supermercado',hospital:'el hospital',correo:'el correo',iglesia:'la iglesia'};
+function tileX(t){
+  if(CASA_COL[t]) return tileCasa(CASA_COL[t]);
+  if(TILE[t]) return TILE[t];
+  const [e,l]=TILE_E[t];
+  return `<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#8fdc7a"/><rect x="6" y="8" width="48" height="38" rx="5" fill="#fff"/><text x="30" y="38" text-anchor="middle" font-size="24">${e}</text><text x="30" y="56" text-anchor="middle" font-size="7.5" font-weight="900" fill="#23233a">${l}</text></svg>`;
+}
+function mgRutaF(o){
+  const G=o.grid;
+  const nom=(r,c)=>{ const t=G[r][c]; return CASA_COL[t]?'casa '+t:(NOM_T[t]||NOM_E[t]); };
+  return Object.assign({canal:'chat', mg:true, tipo:'mg', ic:'🕹️'}, o, {
+    escena:()=>`<div class="mgtag">🎮 MINIJUEGO</div>
+     <div class="gridmap">${G.map(f=>f.map(t=>`<div class="cell">${tileX(t)}</div>`).join('')).join('')}<div class="mtruck" id="mt">${truck()}</div></div>
+     <div class="pad"><button class="pb" data-d="-1,0" aria-label="Izquierda">◀</button><button class="pb" data-d="0,-1" aria-label="Arriba">▲</button><button class="pb" data-d="0,1" aria-label="Abajo">▼</button><button class="pb" data-d="1,0" aria-label="Derecha">▶</button></div>`,
+    init(root, ctx, listo){
+      ctx.r=o.inicio[0]; ctx.c=o.inicio[1]; ctx.pasos=0;
+      const mt=root.querySelector('#mt');
+      const pon=()=>{ mt.style.left=(ctx.c*20)+'%'; mt.style.top=(ctx.r*20)+'%'; };
+      pon();
+      root.querySelectorAll('.pb').forEach(b=>b.addEventListener('click',()=>{
+        const [dc,dr]=b.dataset.d.split(',').map(Number), nc=ctx.c+dc, nr=ctx.r+dr;
+        if(nc<0||nc>4||nr<0||nr>4) return;
+        ctx.c=nc; ctx.r=nr; ctx.pasos++;
+        if(dc) mt.classList.toggle('izq', dc<0);
+        pon(); listo(!(ctx.r===o.inicio[0]&&ctx.c===o.inicio[1]));
+      }));
+    },
+    resultado(ctx){
+      const ex=(o.errores||{})[ctx.r+','+ctx.c];
+      return { eleccion:`Entregó en ${nom(ctx.r,ctx.c)} (fila ${ctx.r+1}, columna ${ctx.c+1})${ex?' ('+ex+')':''} · ${ctx.pasos} movimientos`,
+               esperada:`${nom(o.meta[0],o.meta[1])} (fila ${o.meta[0]+1}, columna ${o.meta[1]+1})`, acierto: ctx.r===o.meta[0]&&ctx.c===o.meta[1] };
+    }
+  });
+}
+
+const BANCO = {
+/* ================= LOCALIZAR ================= */
+L:{ n:[
+mCards({skill:'L', foco:'Localizar información explícita combinando piso, posición y un dato que reemplaza al nombre.',
+  titulo:'El timbre correcto', de:P('Sra. Gloria','Clienta','#f2c79c','#9a9aa6','#7b5cff','moño','#f2eaff'),
+  texto:['Hola, repartidor. Vivo en el cuarto piso, en el último departamento del pasillo, el que da a la calle.','Ojo: en el timbre no aparece mi nombre, sino el apellido de mi esposo, Fuentes. ¡Gracias!'],
+  tarea:'Toca el timbre que vas a presionar.', ic:'🔔',
+  opts:[{k:'a',svg:picT('402 · Gloria R.','#f2eaff','#7b5cff','🔔'),cap:'402 · Gloria Ríos',rep:'402 Gloria Ríos (coincide el nombre, no el dato)'},
+        {k:'b',svg:picT('404 · Fuentes','#f2eaff','#7b5cff','🔔'),cap:'404 · Fuentes',rep:'404 Fuentes (cuarto piso, último)'},
+        {k:'c',svg:picT('304 · Fuentes','#f2eaff','#7b5cff','🔔'),cap:'304 · Fuentes',rep:'304 Fuentes (tercer piso)'},
+        {k:'d',svg:picT('404 · Fuenzalida','#f2eaff','#7b5cff','🔔'),cap:'404 · Fuenzalida',rep:'404 Fuenzalida (apellido parecido)'}], correcta:'b'}),
+mCards({skill:'L', foco:'Localizar información explícita aplicando una condición (día de la semana) y una ubicación.',
+  titulo:'Paltas en la feria', de:P('Don Lucho','Cliente','#c98b5e','#d9d9e3','#22b07d','calvo','#e3f6d8',{bigote:true}),
+  texto:['Hola. Antes de venir, ¿me compras un kilo de paltas en la feria?','Don Lalo vende las mejores, pero solo los martes y los viernes. Los otros días cómpralas donde la señora Nena.','La señora Nena tiene dos puestos: el de frutas, al principio de la feria, y el de verduras, al final. Las paltas las tiene en el de verduras.','Hoy es jueves, ¿no? 🥑'],
+  tarea:'Toca el puesto donde comprarás las paltas.', ic:'🥑',
+  opts:[{k:'a',e:'🧑‍🌾',e2:'🥑',bg:'#e3f6d8',cap:'Puesto de don Lalo',rep:'Puesto de don Lalo (no atiende jueves)'},
+        {k:'b',e:'👩‍🌾',e2:'🍎',bg:'#ffe1e6',cap:'Sra. Nena · frutas (al principio)',rep:'Sra. Nena, puesto de frutas'},
+        {k:'c',e:'👩‍🌾',e2:'🥬',bg:'#e3f6d8',cap:'Sra. Nena · verduras (al final)',rep:'Sra. Nena, puesto de verduras'},
+        {k:'d',e:'👨‍🌾',e2:'🍅',bg:'#fff0d9',cap:'Puesto de don Juan',rep:'Puesto de don Juan'}], correcta:'c'}),
+mCards({skill:'L', foco:'Localizar un dato preciso distinguiendo números y características parecidas.',
+  titulo:'Las cajas del edificio', de:JEFA,
+  texto:['Al edificio Los Robles van cuatro cajas. Atento, que se parecen:','La caja del departamento 31 es frágil y pesa 3 kilos.','La caja del departamento 13 también es frágil, pero pesa 8 kilos.','Las otras dos no son frágiles.','Ahora estás en el departamento 13.'],
+  tarea:'Toca la caja que entregarás en el departamento 13.', ic:'📦',
+  opts:[{k:'a',svg:picT('FRÁGIL · 3 kg','#fff0d9','#e5484d','📦'),cap:'Frágil · 3 kg',rep:'Frágil 3 kg (es la del 31)'},
+        {k:'b',svg:picT('FRÁGIL · 8 kg','#fff0d9','#e5484d','📦'),cap:'Frágil · 8 kg',rep:'Frágil 8 kg'},
+        {k:'c',svg:picT('8 kg','#fff0d9','#8a5a3c','📦'),cap:'8 kg',rep:'8 kg no frágil'},
+        {k:'d',svg:picT('3 kg','#fff0d9','#8a5a3c','📦'),cap:'3 kg',rep:'3 kg no frágil'}], correcta:'b'}),
+mCards({skill:'L', foco:'Localizar información explícita con una restricción de lugar (balcón vs. entrada).',
+  titulo:'Las plantas de la vecina', canal:'nota', firma:'Teresa',
+  de:P('Teresa','Nota pegada junto al regador','#f6d3b3','#c46a2b','#22b07d','largo','#e3f6d8'),
+  texto:['Gracias por regar mientras no estoy. Riega solo las plantas del balcón; las de la entrada las riega mi hijo.','La del macetero azul necesita un vaso de agua. El cactus no se riega nunca. Y el helecho, que es el más sediento, necesita dos vasos.'],
+  tarea:'Toca la planta que recibirá más agua de ti.', ic:'🪴',
+  opts:[{k:'a',e:'🪴',e2:'🔵',bg:'#e3f1ff',cap:'Macetero azul (balcón)',rep:'Macetero azul del balcón'},
+        {k:'b',e:'🌵',bg:'#fff0d9',cap:'Cactus (balcón)',rep:'Cactus del balcón'},
+        {k:'c',e:'🌿',e2:'🏙️',bg:'#e3f6d8',cap:'Helecho (balcón)',rep:'Helecho del balcón'},
+        {k:'d',e:'🌿',e2:'🚪',bg:'#f2eaff',cap:'Helecho (entrada)',rep:'Helecho de la entrada (no le corresponde)'}], correcta:'c'}),
+mCards({skill:'L', foco:'Localizar información en un horario y relacionarla con una condición de hora.',
+  titulo:'El bus de la plaza', de:P('Valeria','Compañera de reparto','#e8b48a','#3b2412','#2f6fed','largo','#d8ecff'),
+  texto:['¿Me ayudas? Mi moto se echó a perder y tengo que llegar a la plaza antes de las 11:00 para recibir un paquete.','El bus 210 pasa por aquí a las 10:15, 10:45 y 11:15, y demora 10 minutos en llegar a la plaza.','El 210 Expreso pasa a las 10:30, pero no se detiene en la plaza.','Ya son las 10:20. ¿Cuál tomo?'],
+  tarea:'Toca el bus que le recomendarás a Valeria.', ic:'🚌',
+  opts:[{k:'a',svg:picT('210 · 10:15','#e3f1ff','#2f6fed','🚌'),cap:'210 de las 10:15',rep:'210 de las 10:15 (ya pasó)'},
+        {k:'b',svg:picT('210 EXP · 10:30','#ffe1e6','#e5484d','🚌'),cap:'210 Expreso de las 10:30',rep:'210 Expreso (no para en la plaza)'},
+        {k:'c',svg:picT('210 · 10:45','#e3f1ff','#2f6fed','🚌'),cap:'210 de las 10:45',rep:'210 de las 10:45'},
+        {k:'d',svg:picT('210 · 11:15','#e3f1ff','#2f6fed','🚌'),cap:'210 de las 11:15',rep:'210 de las 11:15 (llega tarde)'}], correcta:'c'}),
+mCards({skill:'L', foco:'Localizar varios datos explícitos y descartar productos parecidos.', multi:true, g3:true, btn:'Comprar 🛒',
+  titulo:'La torta de la tía', de:P('Tía Mónica','Clienta','#f2c79c','#6b3d1f','#ff7a3d','moño','#ffe1a8'),
+  texto:['¡Hola! Voy a hacer una torta y me faltan cosas. ¿Me las compras?','Una docena de huevos. Harina sin polvos de hornear: fíjate bien, la que dice «sin polvos». Y azúcar flor, no la granulada, porque es para el glaseado.','Mantequilla tengo, no la compres. ¡Gracias! 🎂'],
+  tarea:'Toca todos los productos que comprarás. Luego presiona «Comprar».', ic:'🛒',
+  opts:[{k:'hue',e:'🥚',bg:'#fff8ec',cap:'Huevos (docena)'},
+        {k:'hcp',svg:picT('CON POLVOS','#fff8ec','#8a5a3c','🌾'),cap:'Harina con polvos'},
+        {k:'hsp',svg:picT('SIN POLVOS','#fff8ec','#2f6fed','🌾'),cap:'Harina sin polvos'},
+        {k:'afl',svg:picT('FLOR','#fff','#7b5cff','🍚'),cap:'Azúcar flor'},
+        {k:'agr',svg:picT('GRANULADA','#fff','#ff7a3d','🍚'),cap:'Azúcar granulada'},
+        {k:'man',e:'🧈',bg:'#fff8ec',cap:'Mantequilla'}], correcta:['hue','hsp','afl']}),
+mCards({skill:'L', foco:'Localizar el dato vigente (descartar información antigua) y aplicar una instrucción simple.',
+  titulo:'El código del portón', de:P('Sr. Andrés','Cliente','#b97a50','#2b2b2b','#7b5cff','corto','#f2eaff',{lentes:true}),
+  texto:['Hola. Para entrar al condominio tienes que marcar el código del portón.','Ojo: el código cambió. Antes era el año en que se fundó la población, 1962, pero ya no sirve.','Ahora el código es el número de mi casa escrito al revés. Vivo en el 1926.'],
+  tarea:'Toca el código que vas a marcar.', ic:'🔢',
+  opts:[{k:'a',svg:picT('1962','#23233a','#22b07d','🔒'),cap:'1962',rep:'1962 (código antiguo)'},
+        {k:'b',svg:picT('1926','#23233a','#22b07d','🔒'),cap:'1926',rep:'1926 (número de la casa sin invertir)'},
+        {k:'c',svg:picT('6291','#23233a','#22b07d','🔒'),cap:'6291',rep:'6291 (número de la casa al revés)'},
+        {k:'d',svg:picT('2691','#23233a','#22b07d','🔒'),cap:'2691',rep:'2691 (año antiguo al revés)'}], correcta:'c'}),
+mCards({skill:'L', foco:'Localizar a quién corresponde cada objeto en un texto con varios datos y una excepción.',
+  titulo:'Las bolsas de colores', de:JEFA,
+  texto:['En el edificio Mar Azul se reparten así las bolsas:','La verde va para la señora Ana, del primer piso. La roja, para don Beto, del segundo piso.','La amarilla también es de don Beto, pero es tan pesada que hay que dejarla con el conserje: él se la sube después.','Ahora estás frente a la puerta de don Beto.'],
+  tarea:'Toca lo que le entregarás a don Beto en su puerta.', ic:'🛍️',
+  opts:[{k:'a',e:'🛍️',bg:'#d7ffc9',cap:'Bolsa verde',rep:'Bolsa verde (es de la Sra. Ana)'},
+        {k:'b',e:'🛍️',bg:'#ffd1d1',cap:'Bolsa roja',rep:'Bolsa roja'},
+        {k:'c',e:'🛍️',bg:'#fff3b0',cap:'Bolsa amarilla',rep:'Bolsa amarilla (va al conserje)'},
+        {k:'d',e:'🛍️',e2:'🛍️',bg:'#fff0d9',cap:'Bolsas roja y amarilla',rep:'Roja y amarilla juntas'}], correcta:'b'}),
+mCards({skill:'L', foco:'Localizar un lugar a partir de varias referencias espaciales del texto.',
+  titulo:'Pizzas para el cumpleaños', de:P('Josefina','Clienta','#f2c79c','#23233a','#e5484d','largo','#ffe1e6'),
+  texto:['¡Hola! Las pizzas no son para mi casa: son para el cumpleaños de mi hijo, en el quincho del condominio.','Hay dos quinchos. El nuestro es el que está detrás de la piscina, al lado de la cancha de tenis. El otro queda junto al estacionamiento.','¡Apúrate que los niños tienen hambre! 🍕'],
+  tarea:'Toca el lugar donde entregarás las pizzas.', ic:'🍕',
+  opts:[{k:'a',e:'🏠',bg:'#ffe1e6',cap:'Casa de Josefina',rep:'Casa de Josefina'},
+        {k:'b',e:'🏊',bg:'#e3f1ff',cap:'Piscina',rep:'Piscina'},
+        {k:'c',e:'🔥',e2:'🎾',bg:'#e3f6d8',cap:'Quincho junto a la cancha de tenis',rep:'Quincho junto a la cancha de tenis'},
+        {k:'d',e:'🔥',e2:'🚗',bg:'#fff0d9',cap:'Quincho junto al estacionamiento',rep:'Quincho junto al estacionamiento'}], correcta:'c'}),
+mCards({skill:'L', foco:'Localizar en un aviso la información que corresponde a una condición (fin de semana).',
+  titulo:'Entrega en el museo', canal:'nota', firma:'Administración del Museo Regional',
+  de:P('Museo Regional','Aviso en la puerta principal','#e8b48a','#555','#23233a','calvo','#eef0f7'),
+  texto:['AVISO PARA REPARTIDORES','No se reciben paquetes por esta puerta principal.','De lunes a viernes, use la entrada de servicio de calle Prat.','Sábados y domingos, los paquetes los recibe el guardia en la puerta lateral de calle Serrano.'],
+  pre:'<div class="tarea" style="background:#fff8e1;font-size:15px"><span class="ic">📅</span>Hoy es sábado.</div>',
+  tarea:'Toca por dónde entregarás el paquete.', ic:'🏛️',
+  opts:[{k:'a',e:'🏛️',bg:'#eef0f7',cap:'Puerta principal',rep:'Puerta principal'},
+        {k:'b',e:'🚪',e2:'Prat',bg:'#e3f1ff',cap:'Entrada de servicio (Prat)',rep:'Entrada de servicio, Prat (solo lunes a viernes)'},
+        {k:'c',e:'💂',e2:'Serrano',bg:'#e3f6d8',cap:'Puerta lateral (Serrano)',rep:'Puerta lateral, Serrano (guardia)'},
+        {k:'d',e:'🅿️',bg:'#fff0d9',cap:'Estacionamiento',rep:'Estacionamiento'}], correcta:'c'})
+], mg:[
+mgRutaF({skill:'L', foco:'Seguir instrucciones escritas en secuencia y localizar un destino usando referencias espaciales.',
+  titulo:'Minijuego: Hasta el final de la calle', de:P('Sra. Rebeca','Clienta','#c98b5e','#23233a','#22b07d','moño','#e3f6d8'),
+  texto:['Hola. Te explico cómo llegar, mirando el mapa desde arriba:','<b>1.</b> Sal de la bodega hacia la izquierda y avanza hasta el final de la calle.','<b>2.</b> Ahí sube dos cuadras.','<b>3.</b> Mi casa es la verde que queda justo a la derecha de donde terminaste.'],
+  tarea:'Maneja el camión con las flechas. Cuando estés en la casa, presiona «Entregar».',
+  grid:[['verde','azul','biblioteca','roja','verde'],['calle','verde','arbol','cancha','azul'],['calle','verde','roja','super','roja'],['calle','arbol','azul','arbol','verde'],['calle','roja','bodega','hospital','arbol']],
+  inicio:[4,2], meta:[2,1], errores:{'1,1':'subió una cuadra de más','0,0':'subió hasta arriba','4,1':'no llegó al final de la calle'}}),
+mgSorter({skill:'L', foco:'Localizar información explícita y aplicar una excepción al clasificar.',
+  titulo:'Minijuego: ¿A qué piso va?', de:JEFA, cab:'📦 Paquetes · Edificio Los Andes',
+  texto:['En el edificio Los Andes, los departamentos que empiezan con 1 están en el primer piso, y los que empiezan con 2, en el segundo.','Pero ojo: la familia del 2B se cambió al primer piso la semana pasada, así que sus paquetes ahora van al primer piso, aunque digan 2B.','Clasifica los paquetes por piso.'],
+  tarea:'Lee cada etiqueta y manda el paquete al piso que corresponde.',
+  bins:[{l:'1️⃣ Primer piso',t:'Primer piso',cls:'conf'},{l:'2️⃣ Segundo piso',t:'Segundo piso',cls:'sos'}],
+  items:[{de:'Etiqueta',txt:'Depto. 105 · Familia Paredes',ok:0},{de:'Etiqueta',txt:'Depto. 2B · Familia Contreras',ok:0},{de:'Etiqueta',txt:'Depto. 210 · Sr. Molina',ok:1},{de:'Etiqueta',txt:'Depto. 2D · Sra. Yáñez',ok:1}]})
+]},
+
+/* ================= INTERPRETAR ================= */
+I:{ n:[
+mCards({skill:'I', foco:'Inferir la situación de un personaje combinando pistas (compañía, estado físico, lugar).',
+  titulo:'La vecina Olga', de:P('Sr. Hugo','Cliente','#e8b48a','#d9d9e3','#2f6fed','calvo','#d8ecff',{bigote:true}),
+  texto:['Hola. No estoy en casa, pero mi vecina Olga te va a recibir el paquete.','Ella nunca sale sin su compañero de cuatro patas. Hoy no van a poder salir a pasear, porque a ella le duele mucho la rodilla.','La vas a encontrar en la entrada, mirando pasar a la gente.'],
+  tarea:'Toca a la persona que es Olga.', ic:'👵',
+  opts:[{k:'a',e:'👵',e2:'🐕 🪑',bg:'#e3f6d8',cap:'Señora sentada con su perro',rep:'Señora sentada con su perro'},
+        {k:'b',e:'🚶‍♀️',e2:'🐕',bg:'#e3f1ff',cap:'Señora paseando a su perro',rep:'Señora paseando a su perro'},
+        {k:'c',e:'👵',e2:'🪑',bg:'#fff0d9',cap:'Señora sentada sola',rep:'Señora sentada sin perro'},
+        {k:'d',e:'🏃‍♀️',bg:'#ffe1e6',cap:'Señora trotando',rep:'Señora trotando'}], correcta:'a'}),
+mCards({skill:'I', foco:'Inferir el estado de ánimo de un personaje a partir de sus acciones.',
+  titulo:'Las zapatillas de Martín', de:P('Martín','Cliente','#e8b48a','#3b2412','#e5484d','corto','#ffe1e6'),
+  texto:['¿Ya vienes? Llevo tres semanas esperando estas zapatillas.','Anoche casi no dormí pensando que hoy las iba a estrenar en el campeonato.','Estoy pegado a la ventana mirando la calle desde las 7 de la mañana. 👟'],
+  tarea:'Elige el sticker que muestra cómo se siente Martín para enviárselo.', ic:'💬',
+  opts:[{k:'a',e:'😴',bg:'#e3f1ff',cap:'Aburrido',rep:'Aburrido'},
+        {k:'b',e:'😡',bg:'#ffe1e6',cap:'Enojado',rep:'Enojado'},
+        {k:'c',e:'🤩',bg:'#fff3b0',cap:'Ansioso y emocionado',rep:'Ansioso y emocionado'},
+        {k:'d',e:'😢',bg:'#eef0f7',cap:'Triste',rep:'Triste'}], correcta:'c'}),
+mCards({skill:'I', foco:'Inferir el significado de una palabra desconocida a partir del contexto.',
+  titulo:'Una palabra difícil', de:P('Sra. Isabel','Clienta','#f6d3b3','#9a9aa6','#7b5cff','moño','#f2eaff',{lentes:true}),
+  texto:['Por favor, sé muy cauteloso con esta caja.','Adentro van las copas de cristal que eran de mi abuela, y no quiero que les pase nada.'],
+  tarea:'Toca cómo llevarás la caja hasta la puerta.', ic:'🥂',
+  opts:[{k:'a',e:'🏃',e2:'📦',bg:'#ffe1e6',cap:'Corriendo para llegar rápido',rep:'Corriendo'},
+        {k:'b',e:'🚶',e2:'📦',bg:'#e3f6d8',cap:'Caminando despacio, con las dos manos',rep:'Despacio y con cuidado'},
+        {k:'c',e:'🤾',e2:'📦',bg:'#fff0d9',cap:'Lanzándola a tu compañero',rep:'Lanzándola'},
+        {k:'d',e:'🦶',e2:'📦',bg:'#e3f1ff',cap:'Empujándola con el pie',rep:'Empujándola con el pie'}], correcta:'b'}),
+mCards({skill:'I', foco:'Inferir la intención de un personaje (sorpresa) y la mejor acción según lo que no dice directamente.',
+  titulo:'El regalo sorpresa', de:P('Sr. Rodrigo','Cliente','#c98b5e','#2b2b2b','#2f6fed','corto','#d8ecff',{bigote:true}),
+  texto:['Hola. Hoy trabajo hasta tarde y mi señora va a estar todo el día en la casa.','Mañana es su cumpleaños y lo que viene en la caja es para ella. No quiero que lo vea antes.','Mi vecino del 12, Jorge, es muy amigo mío y sabe guardar secretos.'],
+  tarea:'Toca qué harás con el paquete.', ic:'🎁',
+  opts:[{k:'a',e:'👩',e2:'📦',bg:'#ffe1e6',cap:'Entregárselo a la señora',rep:'Entregárselo a la señora'},
+        {k:'b',e:'🚪',e2:'📦',bg:'#fff0d9',cap:'Dejarlo en la puerta',rep:'Dejarlo en la puerta'},
+        {k:'c',e:'🧔',e2:'🤫',bg:'#e3f6d8',cap:'Dejarlo con Jorge, del 12',rep:'Dejarlo con Jorge del 12'},
+        {k:'d',e:'📅',bg:'#e3f1ff',cap:'Traerlo mañana',rep:'Traerlo mañana (el día del cumpleaños)'}], correcta:'c'}),
+mCards({skill:'I', foco:'Interpretar la ironía de un mensaje para actuar según lo que el cliente realmente necesita.',
+  titulo:'Un día «precioso»', de:P('Sr. Pedro','Cliente','#e8b48a','#5a3a20','#22b07d','corto','#e3f6d8'),
+  texto:['Uf, ¡qué día más precioso! 🙃 Llueve a cántaros desde la mañana y el techo de mi casa gotea en tres partes.','Lo que viene en la caja son libros. ¿Podrás traerlos sin que se arruinen?'],
+  tarea:'Toca lo que harás antes de entregar el paquete.', ic:'🌧️',
+  opts:[{k:'a',e:'😎',e2:'🧢',bg:'#fff3b0',cap:'Ponerte lentes de sol y gorro',rep:'Lentes de sol y gorro'},
+        {k:'b',e:'☂️',e2:'📦',bg:'#e3f1ff',cap:'Cubrir la caja con plástico',rep:'Cubrir la caja con plástico'},
+        {k:'c',e:'🌳',e2:'📦',bg:'#e3f6d8',cap:'Dejar la caja en el patio',rep:'Dejarla en el patio'},
+        {k:'d',e:'🏖️',bg:'#fff0d9',cap:'Felicitarlo por el buen tiempo',rep:'Felicitarlo por el buen tiempo'}], correcta:'b'}),
+mCards({skill:'I', foco:'Inferir un deseo no dicho directamente a partir de lo que el personaje extraña.',
+  titulo:'El regalo del profesor', de:P('Directora Pía','Liceo','#f2c79c','#23233a','#7b5cff','moño','#f2eaff'),
+  texto:['Hola. Este regalo es para el profesor Ramírez, que se jubila después de 40 años de clases.','Él siempre dice que lo único que le faltó en todos estos años fue tiempo para recorrer el sur pedaleando.','Pedimos el regalo en una de estas cuatro tiendas, pero se nos perdió la boleta.'],
+  tarea:'Toca el paquete que crees que es el regalo.', ic:'🎁',
+  opts:[{k:'a',e:'📘',bg:'#e3f1ff',cap:'Librería Saber',rep:'Libro de historia (Librería Saber)'},
+        {k:'b',e:'🪖',e2:'🚲',bg:'#e3f6d8',cap:'Ruedas del Sur',rep:'Casco y luces para bicicleta (Ruedas del Sur)'},
+        {k:'c',e:'⏰',bg:'#fff0d9',cap:'Relojería Tic-Tac',rep:'Reloj de oficina'},
+        {k:'d',e:'✏️',bg:'#ffe1e6',cap:'Lápices & Co.',rep:'Set de lápices'}], correcta:'b'}),
+mCards({skill:'I', foco:'Inferir la acción adecuada a partir de una restricción implícita (un niño pequeño no puede abrir).',
+  titulo:'Cambio de planes', de:P('Sra. Daniela','Clienta','#c98b5e','#3b2412','#ff7a3d','largo','#ffe1a8'),
+  texto:['Te iba a recibir yo, pero me llamaron de urgencia del trabajo. 😓','En la casa está mi hijo Lucas, que tiene cinco años. Le enseñé que nunca debe abrirles la puerta a desconocidos.','Mi mamá llega a la casa a las cuatro de la tarde.'],
+  pre:'<div class="tarea" style="background:#fff8e1;font-size:15px"><span class="ic">⌚</span>Son las 3:30 de la tarde.</div>',
+  tarea:'Toca qué harás con el paquete.', ic:'🏠',
+  opts:[{k:'a',e:'🧒',e2:'🚪',bg:'#ffe1e6',cap:'Tocar y pedirle a Lucas que abra',rep:'Pedirle a Lucas que abra'},
+        {k:'b',e:'🕓',e2:'👵',bg:'#e3f6d8',cap:'Volver después de las 4 y entregárselo a la abuela',rep:'Volver después de las 4 (abuela)'},
+        {k:'c',e:'🪟',e2:'📦',bg:'#fff0d9',cap:'Pasarlo por la ventana',rep:'Pasarlo por la ventana'},
+        {k:'d',e:'🏢',bg:'#e3f1ff',cap:'Llevarlo al trabajo de la señora',rep:'Llevarlo al trabajo de la señora'}], correcta:'b'}),
+mCards({skill:'I', foco:'Inferir quién es un personaje combinando gustos y rasgos descritos de forma indirecta.',
+  titulo:'¿Quién es Diego?', de:P('Camila','Clienta','#f2c79c','#6b3d1f','#2f6fed','largo','#d8ecff'),
+  texto:['El paquete es para mi hermano Diego, que está en la plaza con sus amigos.','Es fácil reconocerlo: odia el frío, pero ama el mar; por eso siempre anda vestido como si estuviera en la playa.','Y nunca se separa del instrumento que le regaló mi papá, aunque todavía no se sabe ni una canción. 😅'],
+  tarea:'Toca a quién le entregarás el paquete.', ic:'🧒',
+  opts:[{k:'a',e:'🏄',e2:'🎸',bg:'#e3f1ff',cap:'Polera de surf y guitarra',rep:'Polera de surf y guitarra'},
+        {k:'b',e:'🧥',e2:'🎸',bg:'#eef0f7',cap:'Parka gruesa y guitarra',rep:'Parka gruesa y guitarra'},
+        {k:'c',e:'🏄',e2:'⚽',bg:'#e3f6d8',cap:'Polera de surf y pelota',rep:'Polera de surf y pelota'},
+        {k:'d',e:'🧣',e2:'📖',bg:'#fff0d9',cap:'Bufanda y libro de canciones',rep:'Bufanda y libro'}], correcta:'a'}),
+mCards({skill:'I', foco:'Inferir una relación de causa y efecto y descartar información que el propio texto declara irrelevante.',
+  titulo:'La recomendación del técnico', de:P('Don Emilio','Cliente','#e8b48a','#d9d9e3','#ff7a3d','calvo','#ffe1a8',{lentes:true}),
+  texto:['Desde que instalaron la nueva antena en el cerro, mi televisor se ve con rayas y el perro ladra toda la noche… bueno, lo del perro no tiene nada que ver.','Vino un técnico, revisó la conexión y me recomendó comprar lo que viene en tu paquete.'],
+  tarea:'Toca qué crees que trae el paquete de don Emilio.', ic:'📺',
+  opts:[{k:'a',e:'🐕',e2:'📿',bg:'#fff0d9',cap:'Collar para perro',rep:'Collar para perro'},
+        {k:'b',e:'📡',e2:'🔌',bg:'#e3f1ff',cap:'Filtro y cable para antena',rep:'Filtro y cable para antena'},
+        {k:'c',e:'📺',bg:'#eef0f7',cap:'Televisor nuevo',rep:'Televisor nuevo'},
+        {k:'d',e:'🎧',bg:'#f2eaff',cap:'Audífonos',rep:'Audífonos'}], correcta:'b'}),
+mCards({skill:'I', foco:'Inferir la acción necesaria a partir de una limitación del personaje que no se pide explícitamente.',
+  titulo:'El quinto piso', de:P('Ignacia','Clienta','#f2c79c','#23233a','#22b07d','largo','#e3f6d8'),
+  texto:['Hola. El paquete es para mi abuela Elsa. Pesa bastante.','Ella vive en el quinto piso de un edificio sin ascensor.','Desde que se cayó el mes pasado, el doctor le dijo que no puede subir ni bajar escaleras por un tiempo.'],
+  tarea:'Toca qué harás con el paquete de la abuela Elsa.', ic:'🏢',
+  opts:[{k:'a',e:'🧑‍💼',e2:'📦',bg:'#e3f1ff',cap:'Dejarlo en conserjería para que ella baje',rep:'Dejarlo en conserjería'},
+        {k:'b',e:'🧗',e2:'📦',bg:'#e3f6d8',cap:'Subirlo tú hasta su puerta',rep:'Subirlo hasta su puerta'},
+        {k:'c',e:'📞',bg:'#fff0d9',cap:'Llamarla para que baje',rep:'Llamarla para que baje'},
+        {k:'d',e:'🪜',e2:'📦',bg:'#ffe1e6',cap:'Dejarlo en la escalera del primer piso',rep:'Dejarlo en la escalera'}], correcta:'b'})
+], mg:[
+mgCintaF({skill:'I', foco:'Inferir la necesidad concreta de un personaje a partir de pistas implícitas.',
+  titulo:'Minijuego: Rumbo a Punta Arenas', de:P('Sra. Verónica','Clienta','#f6d3b3','#8a5a3c','#2f6fed','moño','#d8ecff'),
+  texto:['Hola 👋 Mi sobrina Antonia se cambió a Punta Arenas.','Me cuenta que lo demás lo soporta bien, pero que camino al colegio el viento helado le congela las orejas y llega sin sentirlas.','Le compré algo para eso. ¿Me ayudas a encontrarlo?'],
+  tarea:'Mueve la cinta y carga el paquete para Antonia.',
+  items:[{k:'gorro',n:'Gorro de lana con orejeras',t:'Tejidos Patagonia',e:'🧶'},{k:'paraguas',n:'Paraguas grande',t:'Lluvia Feliz',e:'☂️'},{k:'bloq',n:'Protector solar',t:'Sol Sano',e:'🧴'},{k:'guantes',n:'Guantes de lana',t:'Tejidos Patagonia',e:'🧤'},{k:'lentes',n:'Lentes de sol',t:'Ópticas Brillo',e:'🕶️'},{k:'botas',n:'Botas de lluvia',t:'Pies Secos',e:'🥾'}],
+  correcta:'gorro'}),
+mgSorter({skill:'I', foco:'Interpretar el sentido real (literal o irónico) de comentarios y la emoción de quien escribe.',
+  titulo:'Minijuego: ¿Cómo se sienten?', de:JEFA, cab:'💬 Comentarios de clientes',
+  texto:['Llegaron comentarios de clientes a la página de Rápido Express.','Ojo: algunos dicen una cosa pero quieren decir otra.','Clasifícalos según cómo se siente realmente cada cliente.'],
+  tarea:'Lee cada comentario y mándalo a la bandeja correcta.',
+  bins:[{l:'😊 Contento',t:'Contento',cls:'conf'},{l:'😠 Molesto',t:'Molesto',cls:'sos'}],
+  items:[{de:'Cliente 1',txt:'¡Por fin! Solo tres horas de atraso. ¡Todo un récord! 🙄',ok:1},{de:'Cliente 2',txt:'No sé cómo agradecerles: llegó justo a tiempo para el cumpleaños de mi hija.',ok:0},{de:'Cliente 3',txt:'Claro, dejen la caja bajo la lluvia. Total, el cartón es impermeable…',ok:1},{de:'Cliente 4',txt:'Pensé que nunca iba a llegar, pero el repartidor me salvó el día.',ok:0}]})
+]},
+
+/* ================= REFLEXIONAR Y EVALUAR ================= */
+R:{ n:[
+mNotas({skill:'R', foco:'Evaluar la confiabilidad de distintas fuentes para decidir qué información usar.',
+  titulo:'¿Se cierra la calle?', de:JEFA,
+  texto:['Mañana tenemos muchas entregas en calle Prat, y escuché que la van a cerrar.','Busca la información más confiable y pégala en el diario mural de la bodega para que todos la vean.'],
+  tarea:'Toca la información que pegarás en el diario mural.', ic:'📌',
+  opts:[{k:'a',txt:'Grupo de vecinos: «Creo que cierran Prat mañana, o pasado, no me acuerdo».',rep:'Comentario de grupo de vecinos (inseguro)'},
+        {k:'b',txt:'Municipalidad (sitio oficial): «Cierre de calle Prat el sábado 6, de 9:00 a 14:00, por feria costumbrista».',rep:'Publicación oficial de la Municipalidad'},
+        {k:'c',txt:'Video compartido sin fecha: «¡CALLE PRAT CERRADA PARA SIEMPRE!»',rep:'Video sin fecha'},
+        {k:'d',txt:'Un taxista: «Me dijo un amigo que cierran todo el centro».',rep:'Rumor de un taxista'}], correcta:'b'}),
+mNotas({skill:'R', foco:'Evaluar si un título representa fielmente el contenido de una noticia (sin exagerar).',
+  titulo:'El titular exagerado', de:P('Don Mario','Editor del diario del barrio','#e8b48a','#9a9aa6','#2f6fed','calvo','#d8ecff',{lentes:true}),
+  texto:['Hola. Llevas los diarios del barrio y necesito ayuda con el titular de esta noticia:','«Un estudio con 30 perros encontró que algunos se calmaron al escuchar música clásica. Los investigadores dicen que todavía faltan más estudios para estar seguros.»','Quiero un titular que diga la verdad, sin exagerar.'],
+  tarea:'Toca el titular más fiel a la noticia.', ic:'📰',
+  opts:[{k:'a',txt:'¡CIENTÍFICOS CONFIRMAN QUE TODOS LOS PERROS AMAN A MOZART!',rep:'Titular exagerado («todos», «confirman»)'},
+        {k:'b',txt:'Estudio pequeño sugiere que la música clásica podría calmar a algunos perros.',rep:'Titular fiel (estudio pequeño, «algunos», «podría»)'},
+        {k:'c',txt:'La música clásica daña a las mascotas.',rep:'Titular contrario a la noticia'},
+        {k:'d',txt:'Ya no es necesario pasear a los perros: basta con la música.',rep:'Conclusión inventada'}], correcta:'b'}),
+mNotas({skill:'R', foco:'Evaluar la utilidad de un texto (reseña) según la evidencia concreta que entrega.',
+  titulo:'La reseña útil', de:JEFA,
+  texto:['La empresa quiere mejorar el servicio, y para eso necesitamos reseñas que realmente sirvan.','Una reseña útil cuenta qué pasó, con datos concretos, para saber qué mejorar.','Elige una para mostrarla en la reunión de mañana.'],
+  tarea:'Toca la reseña que llevarás a la reunión.', ic:'⭐',
+  opts:[{k:'a',txt:'Pésimo servicio. Nunca más. 👎',rep:'Reseña sin datos («pésimo»)'},
+        {k:'b',txt:'Mi pedido llegó dos días tarde y la caja venía mojada, pero respondieron mi reclamo en una hora.',rep:'Reseña con datos concretos'},
+        {k:'c',txt:'¡¡¡Lo mejor del mundo mundial!!! 😍😍😍',rep:'Reseña entusiasta sin datos'},
+        {k:'d',txt:'A mi primo le fue mal una vez, así que deben ser malos.',rep:'Reseña basada en un caso ajeno'}], correcta:'b'}),
+mNotas({skill:'R', foco:'Evaluar la claridad y organización de un texto instructivo según su propósito.',
+  titulo:'El instructivo más claro', de:JEFA,
+  texto:['Vamos a repartir veladores para armar, y los clientes se quejan de que no entienden las instrucciones.','Necesito el instructivo más claro para pegarlo en las cajas.','Un buen instructivo dice qué hacer, en orden, paso a paso.'],
+  tarea:'Toca el instructivo que pegarás en las cajas.', ic:'🔧',
+  opts:[{k:'a',txt:'1) Saque todas las piezas. 2) Atornille las patas a la base. 3) Ponga el cajón. 4) Coloque la cubierta.',rep:'Pasos numerados y en orden'},
+        {k:'b',txt:'Arme el velador como mejor le parezca. ¡Usted puede!',rep:'Sin instrucciones'},
+        {k:'c',txt:'Ponga la cubierta, pero antes el cajón, y las patas debieron ir primero, después de sacar las piezas.',rep:'Pasos desordenados'},
+        {k:'d',txt:'LA EMPRESA NO SE HACE RESPONSABLE POR EL MAL USO DEL PRODUCTO.',rep:'Aviso legal, no instruye'}], correcta:'a'}),
+mNotas({skill:'R', foco:'Reconocer el propósito de un texto (informar vs. persuadir o vender).',
+  titulo:'El diario mural', de:JEFA,
+  texto:['Desde el lunes cambia el horario de atención de nuestra sucursal.','En el diario mural de la bodega pega solo el texto que INFORMA sobre ese cambio. La publicidad no va ahí.'],
+  tarea:'Toca el texto que pegarás en el diario mural.', ic:'📌',
+  opts:[{k:'a',txt:'¡Aprovecha! Envíos 2x1 solo por hoy. ¡No te lo pierdas!',rep:'Publicidad (oferta)'},
+        {k:'b',txt:'Desde el lunes 2, la sucursal atenderá de 9:00 a 17:00, de lunes a viernes.',rep:'Texto informativo sobre el horario'},
+        {k:'c',txt:'¡Somos los mejores repartidores de la región! ⭐⭐⭐⭐⭐',rep:'Autopromoción'},
+        {k:'d',txt:'Responde nuestra encuesta y participa por una bicicleta.',rep:'Concurso promocional'}], correcta:'b'}),
+mCards({skill:'R', foco:'Evaluar qué argumento se apoya en evidencia verificable.',
+  titulo:'¿De quién es la caja?', de:P('Conserje Raúl','Edificio Los Pinos','#c98b5e','#555','#2f6fed','corto','#d8ecff',{bigote:true}),
+  texto:['Llegó una caja sin nombre, solo con el número de pedido 55120, y cuatro vecinos dicen que es suya.','Escucha lo que dice cada uno y entrégasela a quien dé la mejor prueba.','Vecino 1: «Es mía, siempre pido cosas por internet».','Vecina 2: «Es mía: tengo el comprobante con el pedido 55120, el mismo número de la caja».','Vecino 3: «Es de quien la tome primero».','Vecina 4: «Es mía, porque vivo más cerca de la puerta».'],
+  tarea:'Toca a quién le entregarás la caja.', ic:'⚖️',
+  opts:[{k:'a',e:'🧔',e2:'💻',bg:'#e3f1ff',cap:'Vecino 1',rep:'Vecino 1 («siempre pido por internet»)'},
+        {k:'b',e:'👩',e2:'🧾',bg:'#e3f6d8',cap:'Vecina 2',rep:'Vecina 2 (comprobante con el mismo número)'},
+        {k:'c',e:'👨',e2:'🏃',bg:'#fff0d9',cap:'Vecino 3',rep:'Vecino 3 («quien la tome primero»)'},
+        {k:'d',e:'👵',e2:'🚪',bg:'#ffe1e6',cap:'Vecina 4',rep:'Vecina 4 («vivo más cerca»)'}], correcta:'b'}),
+mNotas({skill:'R', foco:'Evaluar si el formato de un texto es adecuado para sus destinatarios.',
+  titulo:'El cartel del jardín infantil', de:P('Tía Fernanda','Jardín infantil Los Pollitos','#f2c79c','#c46a2b','#ff7a3d','largo','#ffe1a8'),
+  texto:['Hola. Les pedí a Rápido Express un cartel para la sala.','Es para los niños de cinco años, que todavía no saben leer bien. Tienen que entender solitos dónde dejar las cajas de reciclaje.','Escoge el cartel que sirva para ellos.'],
+  tarea:'Toca el cartel que entregarás al jardín infantil.', ic:'🧸',
+  opts:[{k:'a',txt:'Un cartel con un párrafo largo que explica la importancia del reciclaje y las normas de la sala.',rep:'Párrafo largo'},
+        {k:'b',txt:'Un cartel con dibujos grandes: un cartón 📦 con una flecha ➡️ hacia el basurero azul 🟦 y una sola palabra: «AQUÍ».',rep:'Dibujos grandes y una palabra'},
+        {k:'c',txt:'Un cartel con la ley de reciclaje completa, en letra pequeña.',rep:'Texto legal en letra pequeña'},
+        {k:'d',txt:'Un cartel con una tabla de porcentajes de reciclaje por comuna.',rep:'Tabla de datos'}], correcta:'b'}),
+mNotas({skill:'R', foco:'Evaluar si un texto contiene toda la información necesaria para cumplir su propósito.',
+  titulo:'El reclamo que sirve', de:JEFA,
+  texto:['Hoy llegaron varios reclamos, y solo podemos resolver los que están completos.','Un reclamo completo tiene tres cosas: el número de pedido, qué pasó y cómo contactar a la persona.','¿Cuál de estos podemos resolver hoy?'],
+  tarea:'Toca el reclamo que se puede resolver.', ic:'📝',
+  opts:[{k:'a',txt:'Pedido 48877: la caja llegó abierta y faltaba un libro. Mi teléfono: 9 5555 1234. — Inés',rep:'Reclamo completo'},
+        {k:'b',txt:'La caja llegó abierta y faltaba un libro. Llámenme al 9 5555 9876.',rep:'Sin número de pedido'},
+        {k:'c',txt:'Pedido 48901: llegó todo roto. ¡Arréglenlo!',rep:'Sin forma de contacto'},
+        {k:'d',txt:'¡ESTOY FURIOSO CON USTEDES!',rep:'Sin datos'}], correcta:'a'}),
+mChat({skill:'R', foco:'Evaluar un razonamiento y detectar una generalización apresurada.',
+  titulo:'Una conclusión apresurada', de:P('Seba','Compañero de reparto','#e8b48a','#23233a','#ff7a3d','gorra','#ffe1a8'),
+  texto:['¡Ufff! En el pasaje Las Rosas un señor me cerró la puerta en la cara. 😤','Conclusión: todos los vecinos de ese pasaje odian a los repartidores. No pienso volver nunca más.'],
+  tarea:'Toca la respuesta que le enviarás a Seba.', ic:'💬',
+  opts:[{k:'a',txt:'Tienes toda la razón, ese pasaje entero es lo peor.',rep:'Acepta la generalización'},
+        {k:'b',txt:'Uf, qué mala experiencia. Pero fue solo una persona: eso no alcanza para decir que todos son así.',rep:'Señala que un caso no basta para generalizar'},
+        {k:'c',txt:'Mejor renuncia a repartir.',rep:'Consejo extremo'},
+        {k:'d',txt:'Jajaja 😂',rep:'No responde al argumento'}], correcta:'b'}),
+mNotas({skill:'R', foco:'Comparar textos publicitarios según criterios dados y descartar afirmaciones vagas.',
+  titulo:'La bicicleta de carga', de:JEFA,
+  texto:['Vamos a arrendar una bicicleta de carga para repartir en el centro.','Tiene que cumplir dos condiciones: cargar al menos 40 kilos y tener luces para repartir de noche.','Mira los avisos y elige el que cumple con lo que necesitamos.'],
+  tarea:'Toca el aviso que elegirías.', ic:'🚲',
+  opts:[{k:'a',txt:'Bici Ligera: ¡la más barata! Carga hasta 25 kg. Luces incluidas.',rep:'Carga insuficiente (25 kg)'},
+        {k:'b',txt:'Bici Carga Pro: carga hasta 50 kg. Luces delanteras y traseras incluidas.',rep:'Cumple ambas condiciones'},
+        {k:'c',txt:'Bici Titán: carga hasta 60 kg. No trae luces y no se le pueden instalar.',rep:'Sin luces'},
+        {k:'d',txt:'Bici Mega: carga «muchísimo» y tiene luces «de las mejores».',rep:'Datos vagos'}], correcta:'b'})
+], mg:[
+mgSorter({skill:'R', foco:'Distinguir hechos comprobables de opiniones.',
+  titulo:'Minijuego: ¿Hecho u opinión?', de:JEFA, cab:'📋 Frases para el informe',
+  texto:['Estoy armando el informe del mes y solo puedo usar hechos: cosas que cualquiera puede comprobar.','Las opiniones van en otra carpeta.','Clasifica estas frases.'],
+  tarea:'Lee cada frase y mándala a la bandeja correcta.',
+  bins:[{l:'📏 Hecho',t:'Hecho',cls:'conf'},{l:'💭 Opinión',t:'Opinión',cls:'sos'}],
+  items:[{txt:'El paquete del depto. 5 pesaba 4 kilos.',ok:0},{txt:'Esa caja era horrible.',ok:1},{txt:'El camión salió de la bodega a las 8:15.',ok:0},{txt:'La ruta de la tarde es la más aburrida de todas.',ok:1}]}),
+mgSorter({skill:'R', foco:'Evaluar qué evidencias sirven para respaldar un reclamo.',
+  titulo:'Minijuego: Pruebas para el reclamo', de:JEFA, cab:'🔎 Pruebas del caso',
+  texto:['Un cliente dice que su paquete llegó roto y quiere que se lo devolvamos.','Para aceptar el reclamo solo sirven pruebas que se puedan comprobar. Los rumores y las sospechas no sirven.','Revisa lo que envió y clasifícalo.'],
+  tarea:'Lee cada prueba y decide si sirve o no.',
+  bins:[{l:'📎 Sirve',t:'Sirve',cls:'conf'},{l:'🗑️ No sirve',t:'No sirve',cls:'sos'}],
+  items:[{txt:'Una foto de la caja rota, con la fecha y la hora en que llegó.',ok:0},{txt:'«Mi vecina dice que el repartidor parecía descuidado».',ok:1},{txt:'El comprobante firmado al recibir, con la nota «caja dañada».',ok:0},{txt:'«Tengo el presentimiento de que la rompieron a propósito».',ok:1}]})
+]}
+};
+
+/* ---- Misiones de DESAFÍO (para habilidades logradas) ---- */
+const DESAFIO = {
+L:[
+mCards({skill:'L', nivel:'desafio', foco:'Localizar e integrar varias condiciones de una tabla (día, hora, ubicación y una excepción).',
+  titulo:'¿Qué sucursal está abierta?', de:P('Sra. Carolina','Clienta','#f2c79c','#3b2412','#2f6fed','largo','#d8ecff'),
+  texto:['Necesito retirar un paquete hoy domingo a las 19:00, y tiene que ser en una sucursal cerca del metro, porque no tengo auto.','Copio lo que dice la página de Rápido Express:','• Sucursal Centro: lunes a sábado, de 9:00 a 20:00. Frente al metro.','• Sucursal Norte: todos los días, de 10:00 a 18:00. A tres cuadras del metro.','• Sucursal Estación: todos los días, de 8:00 a 22:00, al lado del metro. Cerrada por remodelación hasta el 15 de diciembre.','• Sucursal Sur: domingo a jueves, de 12:00 a 21:00. A dos cuadras del metro.','Hoy es domingo 30 de noviembre. ¿A cuál voy?'],
+  tarea:'Toca la sucursal que le recomendarás a la Sra. Carolina.', ic:'🏬',
+  opts:[{k:'a',svg:picT('CENTRO','#e3f1ff','#2f6fed','🏬'),cap:'Sucursal Centro',rep:'Centro (no abre domingo)'},
+        {k:'b',svg:picT('NORTE','#e3f6d8','#22b07d','🏬'),cap:'Sucursal Norte',rep:'Norte (cierra a las 18:00)'},
+        {k:'c',svg:picT('ESTACIÓN','#fff0d9','#ff7a3d','🏬'),cap:'Sucursal Estación',rep:'Estación (cerrada por remodelación)'},
+        {k:'d',svg:picT('SUR','#f2eaff','#7b5cff','🏬'),cap:'Sucursal Sur',rep:'Sur (abierta domingo hasta 21:00, cerca del metro)'}], correcta:'d'}),
+mCards({skill:'L', nivel:'desafio', foco:'Localizar información combinando varias características y una excepción según el día.',
+  titulo:'La casa de Matilde', de:P('Matilde','Clienta','#c98b5e','#23233a','#e5484d','moño','#ffe1e6'),
+  texto:['Mi casa es de dos pisos, no tiene reja y en la ventana de arriba hay una bandera de Chile.','En mi calle hay otra casa casi igual. Para diferenciarlas: la mía es la que tiene el auto estacionado afuera… salvo los martes, porque ese día mi marido se lo lleva al trabajo.','Hoy es martes.'],
+  tarea:'Toca la casa de Matilde.', ic:'🏠',
+  opts:[{k:'a',e:'🏠',e2:'🇨🇱 🚗',bg:'#e3f1ff',cap:'2 pisos · sin reja · bandera · con auto',rep:'2 pisos, sin reja, bandera, con auto'},
+        {k:'b',e:'🏠',e2:'🇨🇱',bg:'#e3f6d8',cap:'2 pisos · sin reja · bandera · sin auto',rep:'2 pisos, sin reja, bandera, sin auto'},
+        {k:'c',e:'🏠',e2:'🇨🇱 🚧',bg:'#fff0d9',cap:'2 pisos · con reja · bandera · sin auto',rep:'2 pisos, con reja, bandera'},
+        {k:'d',e:'🏡',e2:'🇨🇱',bg:'#ffe1e6',cap:'1 piso · sin reja · bandera · sin auto',rep:'1 piso con bandera'}], correcta:'b'}),
+mCards({skill:'L', nivel:'desafio', foco:'Localizar en un texto de tarifas la opción que cumple tres condiciones a la vez (peso, plazo y precio).',
+  titulo:'El envío más conveniente', de:P('Don Rafael','Cliente','#e8b48a','#9a9aa6','#22b07d','calvo','#e3f6d8',{lentes:true}),
+  texto:['Hola. Mi caja pesa 7 kilos y tiene que llegar mañana sí o sí. Eso sí, quiero pagar lo menos posible.','Esto dice la tabla de tarifas de Rápido Express:','• Envío normal: $3.000. Llega en 3 días.','• Express: $5.500. Llega al día siguiente. Solo para paquetes de menos de 5 kilos.','• Express pesado: $8.000. Llega al día siguiente. Para paquetes de 5 kilos o más.','• Express premium: $12.000. Llega el mismo día. Cualquier peso.'],
+  tarea:'Toca el tipo de envío que le recomendarás a don Rafael.', ic:'💲',
+  opts:[{k:'a',svg:picT('NORMAL $3.000','#eef0f7','#23233a','📦'),cap:'Envío normal',rep:'Normal (no llega mañana)'},
+        {k:'b',svg:picT('EXPRESS $5.500','#e3f1ff','#2f6fed','📦'),cap:'Express',rep:'Express (no acepta 7 kg)'},
+        {k:'c',svg:picT('PESADO $8.000','#fff0d9','#ff7a3d','📦'),cap:'Express pesado',rep:'Express pesado'},
+        {k:'d',svg:picT('PREMIUM $12.000','#f2eaff','#7b5cff','📦'),cap:'Express premium',rep:'Premium (cumple, pero es más caro)'}], correcta:'c'}),
+mCards({skill:'L', nivel:'desafio', foco:'Localizar el dato vigente en un texto con varias fechas y cambios.',
+  titulo:'El día del uniforme', de:JEFA,
+  texto:['Hola a todos. Les recuerdo los cambios de esta semana, porque varios se confundieron:','La reunión de repartidores era el lunes 3, pero se cambió al miércoles 5.','La capacitación de seguridad sigue igual, el jueves 6.','La entrega de uniformes, que antes iba a ser junto con la reunión, ahora será el viernes 7.'],
+  tarea:'Toca el día en que irás a buscar tu uniforme.', ic:'📅',
+  opts:[{k:'a',svg:picT('LUNES 3','#eef0f7','#23233a','📅'),cap:'Lunes 3',rep:'Lunes 3 (fecha antigua de la reunión)'},
+        {k:'b',svg:picT('MIÉRCOLES 5','#e3f1ff','#2f6fed','📅'),cap:'Miércoles 5',rep:'Miércoles 5 (nueva fecha de la reunión)'},
+        {k:'c',svg:picT('JUEVES 6','#fff0d9','#ff7a3d','📅'),cap:'Jueves 6',rep:'Jueves 6 (capacitación)'},
+        {k:'d',svg:picT('VIERNES 7','#e3f6d8','#22b07d','📅'),cap:'Viernes 7',rep:'Viernes 7'}], correcta:'d'}),
+mCards({skill:'L', nivel:'desafio', foco:'Localizar un lugar siguiendo instrucciones con varias referencias y un punto de control.',
+  titulo:'En el centro comercial', de:P('Tienda Lana Viva','Clienta','#f6d3b3','#c46a2b','#7b5cff','largo','#f2eaff'),
+  texto:['Hola. La tienda está en el segundo nivel del centro comercial.','Al subir por la escalera mecánica, dobla a la izquierda. Somos la tercera tienda, justo antes del patio de comidas.','Si llegas al cine, te pasaste: devuélvete una tienda.'],
+  tarea:'Toca dónde está la tienda.', ic:'🧶',
+  opts:[{k:'a',svg:picT('N2 · IZQ · 3ª','#e3f6d8','#22b07d','🛍️'),cap:'Nivel 2, izquierda, 3ª tienda (antes del patio de comidas)',rep:'Nivel 2, izquierda, 3ª tienda'},
+        {k:'b',svg:picT('N2 · DER · 3ª','#e3f1ff','#2f6fed','🛍️'),cap:'Nivel 2, derecha, 3ª tienda',rep:'Nivel 2, derecha'},
+        {k:'c',svg:picT('N2 · CINE','#fff0d9','#ff7a3d','🎬'),cap:'Nivel 2, tienda junto al cine',rep:'Junto al cine (se pasó)'},
+        {k:'d',svg:picT('N1 · IZQ · 3ª','#ffe1e6','#e5484d','🛍️'),cap:'Nivel 1, izquierda, 3ª tienda',rep:'Nivel 1'}], correcta:'a'}),
+mCards({skill:'L', nivel:'desafio', foco:'Localizar y aplicar reglas con excepciones cruzadas para clasificar varios elementos.', multi:true, g3:true, btn:'Llevar al conserje 📦',
+  titulo:'Los encargos del condominio', de:JEFA,
+  texto:['Reglas del condominio Las Vertientes:','Torre A: todos los paquetes se dejan con el conserje, excepto los refrigerados, que van directo al departamento.','Torre B: el conserje solo recibe sobres; las cajas van directo al departamento.'],
+  tarea:'Toca TODOS los paquetes que dejarás con el conserje. Luego presiona el botón.', ic:'🛎️',
+  opts:[{k:'a1',svg:picT('A · CAJA','#e3f1ff','#2f6fed','📦'),cap:'Torre A · caja'},
+        {k:'a2',svg:picT('A · FRÍO','#e3f1ff','#2f6fed','🧊'),cap:'Torre A · refrigerado'},
+        {k:'a3',svg:picT('A · SOBRE','#e3f1ff','#2f6fed','✉️'),cap:'Torre A · sobre'},
+        {k:'b1',svg:picT('B · CAJA','#fff0d9','#ff7a3d','📦'),cap:'Torre B · caja'},
+        {k:'b2',svg:picT('B · SOBRE','#fff0d9','#ff7a3d','✉️'),cap:'Torre B · sobre'},
+        {k:'b3',svg:picT('B · FRÍO','#fff0d9','#ff7a3d','🧊'),cap:'Torre B · refrigerado'}], correcta:['a1','a3','b2']})
+],
+I:[
+mCards({skill:'I', nivel:'desafio', foco:'Interpretar una expresión figurada (metáfora) para identificar un lugar.',
+  titulo:'Un barco sin mar', de:P('Tomás','Cliente','#e8b48a','#3b2412','#2f6fed','corto','#d8ecff'),
+  texto:['El paquete es para mi abuelo Ernesto. Él dice que su casa es «un barco sin mar».','Cuando hay viento, cruje entera; tiene ventanas redondas, y adentro está llena de cuadros de puertos y faros.','Queda en el barrio alto de la ciudad, lejos de la costa.'],
+  tarea:'Toca la casa del abuelo Ernesto.', ic:'⚓',
+  opts:[{k:'a',e:'🏚️',e2:'⭕ 🖼️',bg:'#fff0d9',cap:'Casa de madera con ventanas redondas, en un cerro',rep:'Casa de madera con ventanas redondas'},
+        {k:'b',e:'🏢',bg:'#e3f1ff',cap:'Edificio moderno de vidrio',rep:'Edificio moderno'},
+        {k:'c',e:'🏖️',e2:'🏠',bg:'#e3f6d8',cap:'Casa frente a la playa',rep:'Casa frente a la playa (interpretación literal)'},
+        {k:'d',e:'⛵',bg:'#d8ecff',cap:'Velero en el muelle',rep:'Velero real (interpretación literal)'}], correcta:'a'}),
+mCards({skill:'I', nivel:'desafio', foco:'Inferir un lugar y un momento a partir de información implícita y descartar datos que no corresponden.',
+  titulo:'El primer día de Sofía', de:P('Sra. Javiera','Clienta','#c98b5e','#23233a','#ff7a3d','largo','#ffe1a8'),
+  texto:['Hoy no me esperes en la casa.','Es el primer día de la Sofi en su colegio nuevo. Está nerviosa porque no conoce a nadie, así que la voy a acompañar hasta que suene el timbre de entrada, a las 8:00.','Después me voy directo al trabajo, pero ahí no me dejan recibir paquetes.','Pasa a dejármelo donde voy a estar a esa hora.'],
+  tarea:'Toca adónde llevarás el paquete a las 8:00.', ic:'🎒',
+  opts:[{k:'a',e:'🏠',bg:'#e3f6d8',cap:'Casa de la Sra. Javiera',rep:'Casa'},
+        {k:'b',e:'🏫',bg:'#fff0d9',cap:'Colegio nuevo de Sofía',rep:'Colegio de Sofía'},
+        {k:'c',e:'🏢',bg:'#e3f1ff',cap:'Trabajo de la Sra. Javiera',rep:'Trabajo (no recibe paquetes)'},
+        {k:'d',e:'🏫',e2:'🕰️',bg:'#eef0f7',cap:'Colegio antiguo de Sofía',rep:'Colegio antiguo'}], correcta:'b'}),
+mNotas({skill:'I', nivel:'desafio', foco:'Interpretar la intención real de un mensaje irónico.',
+  titulo:'La nota del vecino', de:P('Vecino del 4B','Nota pegada en la puerta del 4A','#e8b48a','#555','#7b5cff','corto','#f2eaff',{bigote:true}),
+  texto:['Debes entregar esta nota que el vecino del 4B dejó en la puerta del 4A. El dueño del 4A te pregunta qué quiere decir.','«Querido vecino: me encanta escuchar su música a las tres de la mañana. Así ya no necesito despertador para ir a trabajar a las siete. Con cariño, el 4B.»'],
+  tarea:'Toca lo que realmente quiere el vecino del 4B.', ic:'📝',
+  opts:[{k:'a',txt:'Agradecerle por la buena música.',rep:'Agradecer la música (literal)'},
+        {k:'b',txt:'Que baje el volumen o apague la música en la noche.',rep:'Que baje la música en la noche'},
+        {k:'c',txt:'Que lo despierte todos los días a las siete.',rep:'Que lo despierte'},
+        {k:'d',txt:'Que le preste sus parlantes.',rep:'Que le preste parlantes'}], correcta:'b'}),
+mCards({skill:'I', nivel:'desafio', foco:'Inferir la identidad de un personaje a partir de un rasgo de carácter y una pista física indirecta.',
+  titulo:'El hijo de don Arturo', de:P('Don Arturo','Cliente','#b97a50','#2b2b2b','#22b07d','corto','#e3f6d8',{bigote:true}),
+  texto:['El paquete es para mi hijo, que está en la plaza.','Se parece a mí en lo terco: cuando algo no le sale, se queda practicando horas, aunque le duelan las yemas de los dedos.','Lo que va en la caja son cuerdas nuevas; las suyas se cortaron ayer.'],
+  tarea:'Toca a quién le entregarás el paquete.', ic:'🧑',
+  opts:[{k:'a',e:'🧑',e2:'📱',bg:'#e3f1ff',cap:'Joven mirando el celular',rep:'Joven con celular'},
+        {k:'b',e:'🧑',e2:'🎸',bg:'#e3f6d8',cap:'Joven practicando una guitarra sin cuerdas',rep:'Joven con guitarra'},
+        {k:'c',e:'🧑',e2:'⚽',bg:'#fff0d9',cap:'Joven practicando con una pelota',rep:'Joven con pelota'},
+        {k:'d',e:'🧑',e2:'✏️',bg:'#ffe1e6',cap:'Joven dibujando',rep:'Joven dibujando'}], correcta:'b'}),
+mCards({skill:'I', nivel:'desafio', foco:'Inferir la causa de un problema relacionando cambios descritos en el texto.',
+  titulo:'La planta triste', de:P('Sra. Marcela','Clienta','#f2c79c','#8a5a3c','#22b07d','moño','#e3f6d8'),
+  texto:['Antes mi planta estaba en la pieza, junto a la ventana, y estaba preciosa.','Pero mi hija necesitaba ese lugar para su escritorio, así que movimos la planta a un rincón del living.','La riego igual que siempre, con la misma agua y el mismo abono, pero se está poniendo amarilla.','Pedí algo para solucionarlo y viene en tu paquete.'],
+  tarea:'Toca qué crees que trae el paquete.', ic:'🪴',
+  opts:[{k:'a',e:'💡',e2:'🪴',bg:'#fff3b0',cap:'Lámpara de luz para plantas',rep:'Lámpara para plantas (falta de luz)'},
+        {k:'b',e:'🧪',bg:'#e3f6d8',cap:'Abono especial',rep:'Abono'},
+        {k:'c',e:'🚿',bg:'#e3f1ff',cap:'Regadera nueva',rep:'Regadera'},
+        {k:'d',e:'🪴',bg:'#fff0d9',cap:'Macetero más grande',rep:'Macetero'}], correcta:'a'}),
+mCards({skill:'I', nivel:'desafio', foco:'Inferir la necesidad de un personaje integrando condiciones implícitas (distancia, frecuencia y compartir).',
+  titulo:'Los domingos de la abuela', de:P('Abuela Rosa','Clienta','#f6d3b3','#d9d9e3','#e5484d','moño','#ffe1e6',{lentes:true}),
+  texto:['Este año no quiero regalos que terminen guardados en un cajón.','Quiero algo que podamos hacer juntas todos los domingos con mi nieta Clarita, aunque ella viva en otra ciudad y nos veamos solo por la pantalla.','Ya elegí el regalo; debe estar entre tus paquetes.'],
+  tarea:'Toca el paquete que crees que eligió la abuela Rosa.', ic:'🎁',
+  opts:[{k:'a',e:'🧩',bg:'#e3f1ff',cap:'Puzle de 1.000 piezas',rep:'Puzle (requiere estar juntas)'},
+        {k:'b',e:'♟️',e2:'📶',bg:'#e3f6d8',cap:'Ajedrez electrónico para jugar a distancia',rep:'Ajedrez para jugar a distancia'},
+        {k:'c',e:'📿',bg:'#ffe1e6',cap:'Collar con foto',rep:'Collar (se guarda)'},
+        {k:'d',e:'📖',bg:'#fff0d9',cap:'Libro de cuentos',rep:'Libro de cuentos'}], correcta:'b'})
+],
+R:[
+mNotas({skill:'R', nivel:'desafio', foco:'Evaluar la calidad de datos estadísticos en publicidad (tamaño y sesgo de la muestra).',
+  titulo:'Números que convencen', de:JEFA,
+  texto:['Vamos a elegir una aplicación para organizar las rutas de reparto.','Cada empresa nos mandó un dato para convencernos. Quiero el que sea más confiable, no el que suene mejor.'],
+  tarea:'Toca el dato más confiable.', ic:'📊',
+  opts:[{k:'a',txt:'«El 100% de nuestros clientes nos recomienda.» (Encuesta a 3 clientes que ganaron un premio.)',rep:'100% con muestra pequeña y sesgada'},
+        {k:'b',txt:'«4,2 de 5 estrellas en 12.000 opiniones verificadas de usuarios.»',rep:'Muestra grande y verificada'},
+        {k:'c',txt:'«Los expertos nos prefieren.» (No dice quiénes ni cuántos.)',rep:'Expertos sin identificar'},
+        {k:'d',txt:'«¡La aplicación más descargada del universo!»',rep:'Exageración sin datos'}], correcta:'b'}),
+mChat({skill:'R', nivel:'desafio', foco:'Evaluar dos fuentes oficiales según su actualidad para decidir.',
+  titulo:'¿Está abierto el puente?', de:P('Valeria','Compañera de reparto','#e8b48a','#3b2412','#2f6fed','largo','#d8ecff'),
+  texto:['Oye, ¿podemos pasar por el puente Los Ríos? Encontré dos avisos de la Municipalidad y me confundí:','Aviso del lunes 24: «Puente Los Ríos cerrado por reparaciones hasta el viernes 28».','Aviso del miércoles 26: «Se adelanta la reapertura del puente Los Ríos: desde hoy a las 18:00 vuelve el tránsito normal».','Hoy es jueves 27.'],
+  tarea:'Toca la respuesta que le enviarás a Valeria.', ic:'🌉',
+  opts:[{k:'a',txt:'No, sigue cerrado hasta el viernes 28; lo dice el aviso del lunes.',rep:'Usa el aviso antiguo'},
+        {k:'b',txt:'Sí: el aviso más reciente, del miércoles, dice que reabrió ese día a las 18:00.',rep:'Usa el aviso más reciente'},
+        {k:'c',txt:'No se puede saber, porque los avisos se contradicen.',rep:'No resuelve la contradicción'},
+        {k:'d',txt:'Sí, porque un taxista me dijo que pasó ayer.',rep:'Usa un testimonio informal'}], correcta:'b'}),
+mNotas({skill:'R', nivel:'desafio', foco:'Evaluar la solidez de distintos argumentos (evidencia vs. opinión o rumor).',
+  titulo:'La junta de vecinos', de:P('Presidenta de la junta de vecinos','Pasaje Los Olivos','#c98b5e','#9a9aa6','#7b5cff','moño','#f2eaff'),
+  texto:['Mañana votamos si los camiones de reparto pueden entrar al pasaje solo en la mañana.','Rápido Express puede presentar un argumento. Elige el más sólido, el que más convenza con buenas razones.'],
+  tarea:'Toca el argumento que presentarás.', ic:'🗳️',
+  opts:[{k:'a',txt:'Los camiones son feos y hacen que el pasaje se vea mal.',rep:'Opinión estética'},
+        {k:'b',txt:'Según el registro de la junta, en el último mes hubo 3 choques menores en la tarde; un horario de mañana evitaría la hora en que los niños juegan afuera.',rep:'Argumento con datos y razón'},
+        {k:'c',txt:'Todo el mundo sabe que es peligroso.',rep:'Generalización sin pruebas'},
+        {k:'d',txt:'Mi tía dice que es mala idea.',rep:'Autoridad irrelevante'}], correcta:'b'}),
+mNotas({skill:'R', nivel:'desafio', foco:'Evaluar si el registro y el formato de un texto son adecuados para su destinatario y propósito.',
+  titulo:'Carta a la Municipalidad', de:JEFA,
+  texto:['Queremos pedirle formalmente a la Municipalidad que instale un lomo de toro frente a nuestra bodega, porque los autos pasan muy rápido.','Elige el mensaje que enviarías. Recuerda a quién va dirigido.'],
+  tarea:'Toca el mensaje que enviarás a la Municipalidad.', ic:'✉️',
+  opts:[{k:'a',txt:'Holaaa 👋 pongan un lomo de toro porfa jaja 🙏🙏',rep:'Registro informal'},
+        {k:'b',txt:'Estimados: solicitamos un lomo de toro frente a calle Prat 450, ya que los autos superan la velocidad permitida y circulan niños. Quedamos atentos. Rápido Express.',rep:'Registro formal, con razones y datos'},
+        {k:'c',txt:'¡¡ES UNA VERGÜENZA QUE NO HAGAN NADA!!',rep:'Tono agresivo'},
+        {k:'d',txt:'Queremos algo en la calle.',rep:'Mensaje vago'}], correcta:'b'}),
+mChat({skill:'R', nivel:'desafio', foco:'Evaluar un mensaje viral y decidir cómo verificar la información antes de compartirla.',
+  titulo:'Un mensaje viral', de:P('Grupo «Repartidores Unidos»','12 participantes','#e8b48a','#23233a','#ff7a3d','gorra','#ffe1a8'),
+  texto:['🚨🚨 URGENTE!!! Rápido Express cierra MAÑANA para siempre y nadie va a recibir su sueldo!!! Compartan antes de que lo borren!!! 🚨🚨','(Mensaje reenviado muchas veces. No dice quién lo escribió.)'],
+  tarea:'Toca lo que responderás en el grupo.', ic:'📲',
+  opts:[{k:'a',txt:'¡Qué terrible! Lo reenvío a todos mis contactos ahora mismo.',rep:'Lo comparte sin verificar'},
+        {k:'b',txt:'Ojo: no dice quién lo escribió. Antes de compartirlo, revisemos la página oficial o preguntémosle a Carla.',rep:'Propone verificar la fuente'},
+        {k:'c',txt:'Si tiene tantos signos de exclamación, debe ser verdad.',rep:'Se guía por el tono'},
+        {k:'d',txt:'Voy a borrar la app de la empresa por si acaso.',rep:'Reacciona sin verificar'}], correcta:'b'}),
+mNotas({skill:'R', nivel:'desafio', foco:'Evaluar una conclusión basada en datos (comparar proporciones, no solo cantidades).',
+  titulo:'¿Qué ruta es peor?', de:JEFA,
+  texto:['En noviembre, la ruta norte tuvo 20 reclamos y la ruta sur, 10.','Seba dice: «La ruta norte es la peor, porque tuvo más reclamos».','Pero ojo: la ruta norte hizo 2.000 entregas y la ruta sur solo 500.','¿Qué conclusión anotamos en el informe?'],
+  tarea:'Toca la conclusión que anotarás.', ic:'📈',
+  opts:[{k:'a',txt:'La ruta norte es peor, porque tuvo el doble de reclamos.',rep:'Compara solo cantidades'},
+        {k:'b',txt:'En proporción, la ruta sur tuvo más reclamos: 10 de 500 es más que 20 de 2.000.',rep:'Compara proporciones'},
+        {k:'c',txt:'Las dos rutas son iguales.',rep:'Conclusión sin base'},
+        {k:'d',txt:'Con estos datos no se puede concluir nada.',rep:'Descarta los datos'}], correcta:'b'})
+]};
+BANCO.L.d = DESAFIO.L; BANCO.I.d = DESAFIO.I; BANCO.R.d = DESAFIO.R;
+['L','I','R'].forEach(k=>{ BANCO[k].n.forEach(m=>m.nivel='base'); BANCO[k].mg.forEach(m=>m.nivel='base'); });
+
+/* ---- Planificación por NIVEL: cantidad y dificultad ---- */
+const PESO = {L1:3, L2:2, L3:1};
+function cuotasDe(h, ord){
+  const w = ord.map(k=>PESO[nivelP(h.r[k],h.cnt[k]).c]);
+  const sum = w.reduce((a,b)=>a+b,0);
+  const raw = w.map(x=>12*x/sum);
+  const q = raw.map(Math.floor);
+  let rest = 12 - q.reduce((a,b)=>a+b,0);
+  raw.map((x,i)=>({i,f:x-Math.floor(x)})).sort((a,b)=>b.f-a.f||a.i-b.i).forEach(o=>{ if(rest>0){ q[o.i]++; rest--; } });
+  for(let i=0;i<3;i++){ if(q[i]>6){ let ex=q[i]-6; q[i]=6; for(let j=0;j<3&&ex>0;j++){ if(j!==i&&q[j]<6){ const add=Math.min(ex,6-q[j]); q[j]+=add; ex-=add; } } } }
+  for(let i=0;i<3;i++){ while(q[i]<2){ const j=q.indexOf(Math.max(...q)); q[j]--; q[i]++; } }
+  return q;
+}
+
+function ordenHab(h){
+  return ['L','I','R'].map(k=>({k, p:h.r[k]/h.cnt[k], r:h.r[k]}))
+    .sort((a,b)=>a.p-b.p || a.r-b.r || 'RIL'.indexOf(a.k)-'RIL'.indexOf(b.k)).map(x=>x.k);
+}
+function planes(hist){
+  const us={L:{n:0,m:0,d:0},I:{n:0,m:0,d:0},R:{n:0,m:0,d:0}}, out=[];
+  for(let j=0;j<hist.length && j<2;j++){
+    const h=hist[j], ord=ordenHab(h), q=cuotasDe(h,ord), norm={}, mgs=[], info={};
+    ord.forEach((k,i)=>{
+      const nv = nivelP(h.r[k],h.cnt[k]).c;
+      const desafio = nv==='L3';
+      const nm = q[i]>=4 ? 1 : 0;
+      for(let t=0;t<nm;t++) mgs.push(BANCO[k].mg[us[k].m++]);
+      norm[k]=[];
+      for(let t=0;t<q[i]-nm;t++) norm[k].push(desafio ? BANCO[k].d[us[k].d++] : BANCO[k].n[us[k].n++]);
+      info[k]={cant:q[i], dif:desafio?'desafío':'refuerzo'};
+    });
+    const seq=[]; let hay=true;
+    while(hay){ hay=false; ord.forEach(k=>{ if(norm[k].length){ seq.push(norm[k].shift()); hay=true; } }); }
+    mgs.forEach((m,i)=>seq.splice(Math.min(4+5*i,seq.length),0,m));
+    out.push({lista:seq, orden:ord, info});
+  }
+  return out;
+}
+
+const J1 = MISIONES.slice();
+let NM = J1.length;
+
+/* ---------- estado ---------- */
+const params = new URLSearchParams(location.search);
+const S = {
+  nombre:'', curso:'', idx:0, registros:[], sel:new Set(), relecturas:0, t0:0,
+  inicio:null, telProf:(params.get('prof')||'').replace(/[^\d]/g,''),
+  jornada:1, hist:[]
+};
+
+/* ---------- progreso guardado y código ---------- */
+const PROG_KEY = 'repartidor_por_un_dia_v2';
+function guardar(){
+  try{ localStorage.setItem(PROG_KEY, JSON.stringify({nombre:S.nombre, curso:S.curso, nivel:S.nivel, letra:S.letra, hist:S.hist})); }catch(e){}
+}
+function cargar(){
+  try{ const p = JSON.parse(localStorage.getItem(PROG_KEY)||'null'); return (p && p.nombre && Array.isArray(p.hist)) ? p : null; }catch(e){ return null; }
+}
+function borrarProgreso(){ try{ localStorage.removeItem(PROG_KEY); }catch(e){} }
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+function chk(d){ let s=7; [...d.replace(/-/g,'')].forEach((ch,i)=>{ s += (+ch)*(i+3); }); return LETRAS[s%LETRAS.length]; }
+function codigo(){
+  const d = S.hist.map(h=>`${h.r.L}${h.r.I}${h.r.R}`).join('-');
+  return `RPD-${d}-${chk(d)}`;
+}
+function conteo(lista){ const c={L:0,I:0,R:0}; lista.forEach(m=>c[m.skill]++); return c; }
+function leerCodigo(txt){
+  const t = String(txt).toUpperCase().replace(/\s+/g,'');
+  const mt = t.match(/^RPD-(\d{3})(?:-(\d{3}))?(?:-(\d{3}))?-([A-Z])$/);
+  if(!mt) return null;
+  const grupos = [mt[1],mt[2],mt[3]].filter(Boolean);
+  if(chk(grupos.join('-'))!==mt[4]) return null;
+  const hist = [];
+  for(let j=0;j<grupos.length;j++){
+    const cnt = j===0 ? conteo(J1) : conteo(planes(hist)[j-1].lista);
+    const r = {L:+grupos[j][0], I:+grupos[j][1], R:+grupos[j][2]};
+    if(r.L>cnt.L||r.I>cnt.I||r.R>cnt.R) return null;
+    hist.push({n:j+1, r, cnt, total:r.L+r.I+r.R, fecha:null, regs:null});
+  }
+  return hist;
+}
+function listaJornada(n){ return n===1 ? J1 : planes(S.hist)[n-2].lista; }
+function prepararJornada(n){
+  S.jornada = n;
+  const l = listaJornada(n);
+  MISIONES.length = 0;
+  l.forEach((m,i)=>MISIONES.push(Object.assign({}, m, {id:i+1})));
+  NM = MISIONES.length;
+  S.idx = 0; S.registros = []; S.inicio = new Date();
+}
+const BARRIO = ['','Barrio Centro','Barrio Los Aromos','Barrio Puerto Alto'];
+const NIVELES = ['5° básico','6° básico','7° básico','8° básico','1° medio','2° medio','3° medio','4° medio'];
+const LETRAS_CURSO = ['A','B','C','D','E','F','G','H'];
+function nombrePropio(t){ return String(t).trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()); }
+
+/* ---------- render: inicio ---------- */
+function pantallaInicio(){
+  const p = cargar();
+  if(p && p.hist.length>0) return pantallaBienvenida(p);
+  app.innerHTML = `
+   <div class="center" style="margin-top:14px">
+     <div class="logo">Repartidor<br>por un día<small>📦 3 jornadas de reparto</small></div>
+   </div>
+   <div class="hero bounce" style="margin:14px 10px 6px">${truck()}</div>
+   <div class="panel">
+     <p style="font-size:17px">Trabajas en <b>Rápido Express</b>. Tus clientes te dejarán mensajes, notas y avisos con todo lo que necesitas saber para hacer cada entrega. ¡Léelos con calma!</p>
+     <label class="lbl" for="nom">Tu nombre y apellido</label>
+     <input class="txt" id="nom" autocomplete="name" maxlength="60" placeholder="Ej: Camila Rojas">
+     <div class="fila2">
+       <div><label class="lbl" for="niv">Nivel</label>
+         <select class="txt" id="niv"><option value="">Elige…</option>${NIVELES.map(n=>`<option>${n}</option>`).join('')}</select></div>
+       <div><label class="lbl" for="let">Letra</label>
+         <select class="txt" id="let"><option value="">–</option>${LETRAS_CURSO.map(l=>`<option>${l}</option>`).join('')}</select></div>
+     </div>
+     <div class="aviso">📋 <b>Antes de partir:</b> este juego guarda las decisiones que tomes en cada jornada. Al terminar cada una, tus resultados se envían automáticamente a tu profesor o profesora. También podrás ver tu registro y descargarlo.</div>
+     <div class="aviso" style="background:#f0fff6;border-color:#8fe0b9">🕒 No hay tiempo límite ni vidas que perder. Puedes releer cada mensaje las veces que quieras. Todos terminan la jornada.</div>
+     <details class="cod"><summary>🔑 ¿Ya jugaste en otro celular? Usa tu código</summary>
+       <p class="small muted" style="margin-top:8px">Escribe tu nombre arriba y el código que te dio el juego al terminar tu última jornada.</p>
+       <input class="txt" id="codin" maxlength="24" placeholder="RPD-342-K" autocapitalize="characters">
+       <div class="err" id="coderr"></div>
+     </details>
+   </div>
+   <button class="btn" id="go" disabled>¡Comenzar la jornada 1! 🚚</button>`;
+  const nom = document.getElementById('nom'), go = document.getElementById('go'), codin = document.getElementById('codin');
+  const niv = document.getElementById('niv'), let_ = document.getElementById('let');
+  const upd = ()=>{
+    go.disabled = nom.value.trim().length<2 || !niv.value || !let_.value;
+    const c = codin.value.trim();
+    if(!c){ go.textContent='¡Comenzar la jornada 1! 🚚'; document.getElementById('coderr').textContent=''; return; }
+    const h = leerCodigo(c);
+    document.getElementById('coderr').textContent = h ? '' : 'Código no válido. Revísalo letra por letra.';
+    go.textContent = h ? (h.length>=3 ? 'Ver mis 3 jornadas ✅' : `Continuar en la jornada ${h.length+1} 🚚`) : '¡Comenzar la jornada 1! 🚚';
+    if(!h) go.disabled = true;
+    if(!niv.value || !let_.value || nom.value.trim().length<2) go.disabled = true;
+  };
+  nom.addEventListener('input',upd); codin.addEventListener('input',upd); niv.addEventListener('change',upd); let_.addEventListener('change',upd);
+  go.addEventListener('click',()=>{
+    S.nombre = nombrePropio(nom.value);
+    S.nivel = niv.value; S.letra = let_.value; S.curso = S.nivel+' '+S.letra;
+    const c = codin.value.trim();
+    S.hist = c ? (leerCodigo(c)||[]) : [];
+    guardar();
+    if(S.hist.length>=3){ verFinalGuardado(); return; }
+    prepararJornada(S.hist.length+1);
+    if(S.jornada===1) pantallaMensaje(); else pantallaJornada();
+  });
+}
+function pantallaBienvenida(p){
+  const n = p.hist.length;
+  app.innerHTML = `
+   <div class="center" style="margin-top:14px"><div class="logo">Repartidor<br>por un día<small>📦 3 jornadas de reparto</small></div></div>
+   <div class="hero bounce" style="margin:14px 10px 6px">${truck()}</div>
+   <div class="panel center">
+     <div style="font-size:40px">👋</div>
+     <h2 style="margin:6px 0 8px">¡Hola de nuevo, ${esc(p.nombre.split(' ')[0])}!</h2>
+     <div class="jdots">${[1,2,3].map(j=>`<span class="${j<=n?'ok':''}">${j<=n?'✓':j}</span>`).join('')}</div>
+     <p style="font-size:17px;margin-top:10px">${n>=3?'Ya completaste las 3 jornadas de reparto. 🏆':`Completaste ${n} de 3 jornadas. Te espera la <b>jornada ${n+1}</b>.`}</p>
+   </div>
+   ${n>=3?'<button class="btn verde" id="cont">Ver mi registro final 📋</button>':`<button class="btn" id="cont">Comenzar la jornada ${n+1} 🚚</button>`}
+   ${n<3?'<button class="btn azul" id="verult">Ver registro de la jornada anterior</button>':''}
+   <button class="btn blanco" id="otro">Soy otro estudiante</button>`;
+  S.nombre=p.nombre; S.curso=p.curso||''; S.nivel=p.nivel||''; S.letra=p.letra||''; S.hist=p.hist;
+  document.getElementById('cont').addEventListener('click',()=>{
+    if(n>=3) verFinalGuardado(); else { prepararJornada(n+1); pantallaJornada(); }
+  });
+  if(n<3) document.getElementById('verult').addEventListener('click',verFinalGuardado);
+  document.getElementById('otro').addEventListener('click',()=>{
+    if(window.confirm('Se borrará el progreso guardado en este celular. Si quieres continuar después, anota antes tu código: '+codigoDe(p.hist)+'\n\n¿Empezar como otro estudiante?')){
+      borrarProgreso(); S.hist=[]; S.nombre=''; S.curso=''; pantallaInicio();
+    }
+  });
+}
+function codigoDe(hist){ const d=hist.map(h=>`${h.r.L}${h.r.I}${h.r.R}`).join('-'); return `RPD-${d}-${chk(d)}`; }
+function verFinalGuardado(){
+  const n = S.hist.length;
+  prepararJornada(n); // reconstruye la lista de esa jornada
+  const h = S.hist[n-1];
+  S.registros = h.regs || [];
+  S.inicio = h.fecha ? new Date(h.fecha) : new Date();
+  pantallaFinal();
+}
+function pantallaJornada(){
+  app.innerHTML = `
+   <div class="center" style="margin-top:14px">
+     <div class="misionTag" style="background:var(--azul)">🗓️ Jornada ${S.jornada} de 3</div>
+     <div class="logo" style="font-size:32px">${BARRIO[S.jornada]}</div>
+   </div>
+   <div style="margin-top:14px">${rutaHTML(0,0)}</div>
+   <div class="panel">
+     <p style="font-size:17px">¡Buenos días, ${esc(S.nombre.split(' ')[0])}! Hoy Rápido Express te asignó <b>${NM} entregas</b> en un barrio nuevo, con clientes nuevos.</p>
+     <p class="muted">Como siempre: lee con calma, puedes releer cada mensaje y no hay tiempo límite. El juego guarda tus decisiones.</p>
+   </div>
+   <button class="btn" id="go">¡A repartir! 🚚</button>`;
+  window.scrollTo(0,0);
+  setTimeout(()=>moverCamion(0),50);
+  document.getElementById('go').addEventListener('click', pantallaMensaje);
+}
+
+/* ---------- partes comunes ---------- */
+function topbar(){
+  const pct = Math.round(S.idx/NM*100);
+  return `<div class="topbar"><div class="stop">🚚 J${S.jornada} · ${S.idx+1}/${NM}</div>
+    <div class="prog"><div style="width:${pct}%"></div></div><div class="cajas">📦 ${S.idx}</div></div>`;
+}
+function mensajeHTML(m){
+  if(m.canal==='nota'){
+    return `<div class="paper"><div class="de">${avatar(m.de.av)}<div>${esc(m.de.rol)}</div></div>
+      ${m.texto.map(t=>`<p>${t}</p>`).join('')}${m.firma?`<div class="firma">${esc(m.firma)}</div>`:''}</div>`;
+  }
+  if(m.canal==='app'){
+    return `<div class="app"><div class="hd">📲 ${esc(m.de.nombre)} <span style="margin-left:auto;font-weight:700;opacity:.9">${esc(m.de.rol)}</span></div>
+      <div class="bd">${m.texto.map(t=>t.startsWith('<div')?t:`<p>${t}</p>`).join('')}</div></div>`;
+  }
+  return `<div class="phone"><div class="scr"><div class="hd">${avatar(m.de.av)}<div><b>${esc(m.de.nombre)}</b><span>${esc(m.de.rol)} · en línea</span></div></div>
+    <div class="bd">${m.texto.map(t=>`<div class="bubble"><p>${t}</p></div>`).join('')}</div></div></div>`;
+}
+
+/* ---------- render: mensaje de la misión ---------- */
+function pantallaMensaje(){
+  const m = MISIONES[S.idx];
+  S.sel = new Set(); S.relecturas = 0; S.t0 = Date.now();
+  const etiquetaCanal = {chat:'💬 Nuevo mensaje', nota:'📄 Encontraste una nota', app:'📲 Aviso de la app'}[m.canal];
+  app.innerHTML = `${topbar()}
+    ${S.idx===0?rutaHTML(0,0):''}
+    <div class="misionTag">${etiquetaCanal}</div>${m.mg?' <div class="misionTag" style="background:#ff3d6e">🎮 Minijuego</div>':''}
+    <div class="misionTitle">${esc(m.titulo)}</div>
+    ${mensajeHTML(m)}
+    <div class="bar"><div class="in"><button class="btn" id="ir">Ir a entregar ▶</button></div></div>`;
+  window.scrollTo(0,0);
+  if(S.idx===0) setTimeout(()=>moverCamion(0),50);
+  document.getElementById('ir').addEventListener('click', pantallaEscena);
+}
+
+/* ---------- render: escena interactiva ---------- */
+function pantallaEscena(){
+  const m = MISIONES[S.idx];
+  app.innerHTML = `${topbar()}
+    <div class="misionTitle" style="font-size:22px">${esc(m.titulo)}</div>
+    <div class="tarea"><span class="ic">${m.ic}</span><span>${esc(m.tarea)}</span></div>
+    <div id="escena">${m.escena(m)}</div>
+    <div class="bar"><div class="in">
+      <button class="btn blanco relee" id="releer" aria-label="Releer mensaje">📩 Releer</button>
+      <button class="btn verde" id="ok" disabled>${m.btn||'Entregar 📦'}</button>
+    </div></div>`;
+  window.scrollTo(0,0);
+  const esc_ = document.getElementById('escena');
+  const ok = document.getElementById('ok');
+  const toggle = el=>{
+    const id = el.getAttribute('data-opt');
+    if(m.tipo==='single'){
+      S.sel = new Set([id]);
+      esc_.querySelectorAll('[data-opt]').forEach(e=>e.classList.toggle('sel', e===el));
+    } else {
+      if(S.sel.has(id)) S.sel.delete(id); else S.sel.add(id);
+      el.classList.toggle('sel', S.sel.has(id));
+    }
+    ok.disabled = S.sel.size===0;
+  };
+  if(m.tipo==='mg'){
+    S.ctx = {};
+    m.init(esc_, S.ctx, v=>{ ok.disabled=!v; });
+    document.getElementById('releer').addEventListener('click', ()=>abrirMensaje(m));
+    ok.addEventListener('click', ()=>registrar(m));
+    return;
+  }
+  esc_.addEventListener('click', e=>{ const el = e.target.closest('[data-opt]'); if(el) toggle(el); });
+  esc_.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ const el=e.target.closest('[data-opt]'); if(el){e.preventDefault();toggle(el);} } });
+  document.getElementById('releer').addEventListener('click', ()=>abrirMensaje(m));
+  ok.addEventListener('click', ()=>registrar(m));
+}
+
+function abrirMensaje(m){
+  S.relecturas++;
+  modalBox.innerHTML = `${mensajeHTML(m)}<button class="btn azul cerrar" id="cerrarM">Volver a la entrega</button>`;
+  modal.classList.add('on');
+  modal.scrollTop = 0;
+  document.getElementById('cerrarM').addEventListener('click', cerrarMensaje);
+}
+function cerrarMensaje(){ modal.classList.remove('on'); }
+modal.addEventListener('click', e=>{ if(e.target===modal) cerrarMensaje(); });
+
+/* ---------- registrar primera decisión ---------- */
+function registrar(m){
+  if(S.registros[S.idx]) return; // solo la primera decisión
+  if(m.tipo==='mg'){
+    const r = m.resultado(S.ctx);
+    S.registros[S.idx] = { id:m.id, skill:m.skill, titulo:m.titulo, foco:m.foco, mg:true, desafio:m.nivel==='desafio',
+      eleccion:r.eleccion, esperada:r.esperada, acierto:r.acierto, relecturas:S.relecturas, segundos:Math.round((Date.now()-S.t0)/1000) };
+    pantallaEntregado(); return;
+  }
+  const elegidas = [...S.sel];
+  let acierto;
+  if(Array.isArray(m.correcta)){
+    const c = new Set(m.correcta);
+    acierto = elegidas.length===c.size && elegidas.every(x=>c.has(x));
+  } else acierto = elegidas[0]===m.correcta;
+  const orden = Object.keys(m.opciones);
+  elegidas.sort((a,b)=>orden.indexOf(a)-orden.indexOf(b));
+  S.registros[S.idx] = {
+    id:m.id, skill:m.skill, titulo:m.titulo, foco:m.foco, mg:false, desafio:m.nivel==='desafio',
+    eleccion: elegidas.map(k=>m.opciones[k]).join(' + '),
+    esperada: (Array.isArray(m.correcta)?m.correcta:[m.correcta]).map(k=>m.opciones[k]).join(' + '),
+    acierto, relecturas:S.relecturas, segundos:Math.round((Date.now()-S.t0)/1000)
+  };
+  pantallaEntregado();
+}
+
+function posRuta(i){ return 5 + i*(90/NM); } // i: 0 = bodega, NM = última entrega
+function rutaHTML(desde, hasta){
+  let st = '';
+  for(let i=0;i<=NM;i++){
+    const cls = (i===0?'base':(i<=hasta?(i===NM&&hasta===NM?'meta':'ok'):''))+(i>0&&i%5===0?' mgst':'');
+    const txt = i===0?'🏢':(i<=hasta?'✓':(i%5===0?'🎮':i));
+    st += `<div class="st ${cls}" style="left:${posRuta(i)}%"><div class="pin">${txt}</div><div class="palo"></div></div>`;
+  }
+  return `<div class="ruta"><div class="lbl">🗺️ Ruta de hoy</div><div class="pasto"></div><div class="road"></div>${st}
+    <div class="camion" id="camion" style="left:${posRuta(desde)}%"><div class="humo" style="left:-4px"></div>${truck()}</div></div>`;
+}
+function moverCamion(hasta){
+  const c = document.getElementById('camion'); if(!c) return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    c.classList.add('mov'); c.style.left = posRuta(hasta)+'%';
+    setTimeout(()=>c.classList.remove('mov'),1650);
+  }));
+}
+
+const FRASES = ['¡Entrega registrada!','¡Una parada menos!','¡Paquete entregado!','¡Sigue la ruta!','¡Buen viaje!','¡Buen viaje!','¡Entrega anotada!','¡Vas por la mitad!','¡Siguiente cliente!','¡A toda máquina!','¡A toda máquina!','¡Bien manejado!','¡Ya casi!','¡Penúltima lista!','¡Última entrega lista!'];
+function pantallaEntregado(){
+  const ultima = S.idx===NM-1;
+  app.innerHTML = `${topbar()}
+   <div class="okscr">
+     ${rutaHTML(S.idx, S.idx+1)}
+     <div class="big pop">${ultima?'¡Última entrega lista!':(MISIONES[S.idx].mg?'¡Minijuego completado!':FRASES[S.idx%FRASES.length])}</div>
+     <p class="muted" style="font-size:17px;color:#23233a">Tu decisión quedó guardada en la bitácora del repartidor.</p>
+     <div class="panel" style="margin-top:16px"><div style="font-size:40px">📦</div>
+       <b style="font-size:20px">${S.idx+1} de ${NM} entregas</b></div>
+   </div>
+   <div class="bar"><div class="in"><button class="btn" id="sig">${ultima?'Terminar la jornada 🏁':'Siguiente parada ▶'}</button></div></div>`;
+  window.scrollTo(0,0);
+  moverCamion(S.idx+1);
+  document.getElementById('sig').addEventListener('click', ()=>{
+    if(ultima){ finalizarJornada(); } else { S.idx++; pantallaMensaje(); }
+  });
+}
+
+/* ---------- final ---------- */
+function nota(n,max){
+  if(!max) return 1;
+  const p = n/max;
+  const v = p<0.6 ? 1 + 3*p/0.6 : 4 + 3*(p-0.6)/0.4;   // escala chilena, 60% de exigencia
+  return Math.max(1, Math.min(7, Math.round(v*10)/10));
+}
+function fN(v){ return v.toFixed(1).replace('.',','); }
+const RECO = {
+  L:'Releer el texto buscando los datos exactos (nombres, números, horarios, lugares) y comprobar que se cumplan todas las condiciones y excepciones antes de decidir.',
+  I:'Practicar inferencias: relacionar pistas del texto para deducir lo que no se dice directamente (intenciones, sentimientos, ironía, causas y significados).',
+  R:'Practicar la evaluación crítica: distinguir hechos de opiniones, juzgar la confiabilidad de las fuentes y decidir si un texto cumple su propósito.'
+};
+function mejorarDe(r,cnt){
+  return ['L','I','R'].map(k=>({k, nota:nota(r[k],cnt[k]), nv:nivelP(r[k],cnt[k])}))
+    .filter(x=>x.nv.c!=='L3').sort((a,b)=>a.nota-b.nota);
+}
+function unirY(a){ return a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' y '+a[a.length-1]; }
+function fraseMejorar(lista){
+  if(!lista.length) return `${S.nombre} no tiene habilidades lectoras que deba mejorar con urgencia: alcanzó el nivel Logrado en las tres. Se sugiere mantener la práctica con textos más desafiantes.`;
+  return `${S.nombre} debe mejorar ${lista.length===1?'la habilidad':'las habilidades'} de ${unirY(lista.map(x=>`${SK[x.k].nombre} (nota ${fN(x.nota)}${x.nota<4?', prioritaria':''})`))}.`;
+}
+function consolidado(){
+  if(S.hist.length<2) return null;
+  const r={L:0,I:0,R:0}, cnt={L:0,I:0,R:0};
+  S.hist.forEach(h=>['L','I','R'].forEach(k=>{ r[k]+=h.r[k]; cnt[k]+=h.cnt[k]; }));
+  const total=r.L+r.I+r.R, max=cnt.L+cnt.I+cnt.R;
+  return {r,cnt,total,max,n:S.hist.length};
+}
+const ESCALA = 'Notas en escala de 1,0 a 7,0 con 60% de exigencia (nota 4,0 = 60% de logro).';
+function concepto(n){ return n>=6?{t:'Muy bueno',s:'MB'}:(n>=5?{t:'Bueno',s:'B'}:(n>=4?{t:'Suficiente',s:'S'}:{t:'Insuficiente',s:'I'})); }
+const CONC_TXT='Concepto: 6,0-7,0 Muy bueno (MB); 5,0-5,9 Bueno (B); 4,0-4,9 Suficiente (S); 1,0-3,9 Insuficiente (I).';
+const ACT={
+  L:['Subrayar en el texto los datos clave (quién, dónde, cuándo, cuánto) antes de responder.','Responder preguntas literales breves y comprobar cada respuesta volviendo al texto.'],
+  I:['Leer mensajes cortos y preguntar «¿qué siente o necesita esta persona?», justificando con una pista del texto.','Trabajar ironías, refranes y expresiones figuradas explicando qué quieren decir realmente.'],
+  R:['Comparar dos textos o fuentes y decidir cuál es más confiable, dando una razón.','Clasificar frases en hechos y opiniones, y revisar si un aviso o mensaje cumple su propósito.']
+};
+function recoTexto(lista){ return lista.map(x=>SK[x.k].nombre+': '+RECO[x.k]+' Actividades sugeridas: '+ACT[x.k].join(' ')).join(' || '); }
+function nivelP(n,c){ const p=c?n/c:0; return p>=0.8?{t:'Logrado',c:'L3',col:'#22b07d'}:(p>=0.5?{t:'En desarrollo',c:'L2',col:'#f0a400'}:{t:'Requiere refuerzo',c:'L1',col:'#e5484d'}); }
+function resultados(){
+  const r = {L:0,I:0,R:0}; let total = 0;
+  S.registros.forEach(x=>{ if(x.acierto){ r[x.skill]++; total++; } });
+  const h = S.hist[S.jornada-1];
+  if(!S.registros.length && h){ Object.assign(r,h.r); total=h.total; }
+  const cnt = conteo(MISIONES);
+  const nivel = k => nivelP(r[k],cnt[k]);
+  return {r,cnt,total,nivel};
+}
+/* ---------- BUZÓN: envío automático de resultados y PDF a la planilla del profesor ---------- */
+const BUZON = {
+  url: 'https://script.google.com/macros/s/AKfycbxdeb8wFhkcbus3q-08GEEesg-lP2dvVn-JmNbDZ4HxcNwnRwYyNaeXabhJVJHgM90Zvg/exec',
+  clave: 'eleuterioramirez531',
+  key: 'repartidor_buzon_pendientes_normal'
+};
+let ESTADO_ENVIO = '';
+function b64(bytes){ let s=''; for(let i=0;i<bytes.length;i+=0x8000) s+=String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000)); return btoa(s); }
+function colaLeer(){ try{ return JSON.parse(localStorage.getItem(BUZON.key)||'[]'); }catch(e){ return []; } }
+function colaGuardar(c){ try{ localStorage.setItem(BUZON.key, JSON.stringify(c)); return true; }catch(e){ return false; } }
+function enviarUno(p){
+  return fetch(BUZON.url, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(p)});
+}
+function estadoEnvioHTML(){
+  return ESTADO_ENVIO==='ok' ? '📤 Tus resultados ya fueron enviados a tu profe.'
+       : ESTADO_ENVIO==='pend' ? '📶 Sin internet: tus resultados se enviarán solos cuando vuelva la conexión. No borres el juego.'
+       : ESTADO_ENVIO==='env' ? '📤 Enviando tus resultados a tu profe…' : '';
+}
+function setEstadoEnvio(s){ ESTADO_ENVIO=s; const el=document.getElementById('envioEstado'); if(el) el.textContent=estadoEnvioHTML(); }
+let PROCESANDO=false;
+async function procesarCola(){
+  if(PROCESANDO) return; PROCESANDO=true;
+  let c=colaLeer();
+  while(c.length){
+    try{ await enviarUno(c[0]); c.shift(); colaGuardar(c); if(!c.length) setEstadoEnvio('ok'); }
+    catch(e){ setEstadoEnvio('pend'); break; }
+  }
+  PROCESANDO=false;
+}
+function enviarBuzon(){
+  let p;
+  try{ p = payloadBuzon(); }catch(e){ return; }
+  p.clave = BUZON.clave;
+  setEstadoEnvio('env');
+  const c=colaLeer(); c.push(p);
+  if(colaGuardar(c)) procesarCola();
+  else enviarUno(p).then(()=>setEstadoEnvio('ok'), ()=>setEstadoEnvio('pend'));
+}
+window.addEventListener('online', procesarCola);
+setTimeout(()=>{ if(colaLeer().length) procesarCola(); }, 1500);
+
+function payloadBuzon(){
+  const {r,cnt,total} = resultados();
+  const lm = mejorarDe(r,cnt), co = consolidado();
+  const coMej = co ? mejorarDe(co.r,co.cnt) : null;
+  return {
+    version:'Normal', jornada:S.jornada, nombre:S.nombre, curso:S.curso, nivel:S.nivel||'', letra:S.letra||'', codigo:codigo(),
+    puntaje:total, maximo:NM, nota:nota(total,NM),
+    notas:{L:nota(r.L,cnt.L), I:nota(r.I,cnt.I), R:nota(r.R,cnt.R)},
+    niveles:{L:nivelP(r.L,cnt.L).t, I:nivelP(r.I,cnt.I).t, R:nivelP(r.R,cnt.R).t},
+    mejorar: fraseMejorar(lm) + (co ? ' | En el conjunto de las jornadas: ' + (coMej.length ? 'debe mejorar ' + unirY(coMej.map(x=>SK[x.k].nombre)) : 'logró las tres habilidades') + '.' : ''),
+    puntajeConsolidado: co ? co.total+'/'+co.max : total+'/'+NM,
+    notaFinal: co ? nota(co.total,co.max) : nota(total,NM),
+    concepto: concepto(nota(total,NM)).t,
+    conceptos:{L:concepto(nota(r.L,cnt.L)).t, I:concepto(nota(r.I,cnt.I)).t, R:concepto(nota(r.R,cnt.R)).t},
+    conceptoFinal: concepto(co ? nota(co.total,co.max) : nota(total,NM)).t,
+    recomendaciones: (co ? coMej : lm).length ? recoTexto(co ? coMej : lm) : 'Sin habilidades por mejorar: mantener la práctica con textos más desafiantes.',
+    detalle: textoInforme(),
+    pdfBase64: b64(crearPDF())
+  };
+}
+function finalizarJornada(){
+  const {r,cnt,total} = resultados();
+  if(S.hist.length < S.jornada){
+    S.hist.push({n:S.jornada, r, cnt, total, fecha:(S.inicio||new Date()).toISOString(), regs:S.registros});
+    guardar();
+    enviarBuzon();
+  }
+  guardar();
+  pantallaFinal();
+}
+function fecha(d){
+  const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getDate())}-${p(d.getMonth()+1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function pct(n,c){ return Math.round(n/c*100); }
+function lineaEvol(k){
+  return S.hist.map(h=>`J${h.n} ${h.r[k]}/${h.cnt[k]} (${pct(h.r[k],h.cnt[k])}%)`).join(' → ');
+}
+function textoInforme(){
+  const {r,cnt,total,nivel} = resultados();
+  const L = [];
+  L.push(`📦 *REPARTIDOR POR UN DÍA* – Jornada ${S.jornada} de 3`);
+  L.push(`Estudiante: ${S.nombre}`);
+  if(S.curso) L.push(`Curso: ${S.curso}`);
+  L.push(`Fecha: ${fecha(S.inicio||new Date())}`);
+  L.push(`Código de progreso: ${codigo()}`);
+  L.push('');
+  L.push(`*Puntaje jornada ${S.jornada}: ${total}/${NM}*`);
+  L.push(`*Nota de la jornada: ${fN(nota(total,NM))} – ${concepto(nota(total,NM)).t}*`);
+  L.push('');
+  L.push('*Resultado y nota por habilidad:*');
+  ['L','I','R'].forEach(k=>L.push(`• ${SK[k].nombre}: ${r[k]}/${cnt[k]} – nota ${fN(nota(r[k],cnt[k]))} (${concepto(nota(r[k],cnt[k])).t}) – ${nivel(k).t}`));
+  L.push('');
+  const lm = mejorarDe(r,cnt);
+  L.push('*Habilidades que debe mejorar:*');
+  L.push(fraseMejorar(lm));
+  lm.forEach(x=>{ L.push(`   ➤ ${SK[x.k].corto}: ${RECO[x.k]}`); ACT[x.k].forEach(a=>L.push(`      – ${a}`)); });
+  const co = consolidado();
+  if(co){
+    L.push(''); L.push(`*Consolidado jornadas 1 a ${co.n}:* ${co.total}/${co.max} – nota final ${fN(nota(co.total,co.max))} (${concepto(nota(co.total,co.max)).t})`);
+    ['L','I','R'].forEach(k=>L.push(`• ${SK[k].corto}: ${co.r[k]}/${co.cnt[k]} – nota ${fN(nota(co.r[k],co.cnt[k]))} (${concepto(nota(co.r[k],co.cnt[k])).t})`));
+    const lmc = mejorarDe(co.r,co.cnt);
+    L.push(`_En el conjunto de las jornadas: ${lmc.length?'debe mejorar '+unirY(lmc.map(x=>SK[x.k].nombre)):'logró las tres habilidades'}._`);
+  }
+  const inf=planInfo();
+  if(inf){ L.push(''); L.push('*Cómo se armó esta jornada:*'); ['L','I','R'].forEach(k=>L.push(`• ${SK[k].corto}: ${inf[k].cant} misiones de ${inf[k].dif}`)); }
+  if(S.hist.length>1){
+    L.push(''); L.push('*Evolución por jornada:*');
+    ['L','I','R'].forEach(k=>L.push(`• ${SK[k].corto}: ${lineaEvol(k)}`));
+  }
+  if(S.registros.length){
+    L.push(''); L.push('*Decisiones (primera decisión registrada):*');
+    S.registros.forEach(x=>{
+      L.push(`${x.id}. ${x.titulo}${x.mg?' 🎮':''}${x.desafio?' ⭐':''} [${SK[x.skill].corto}] ${x.acierto?'✅':'❌'}`);
+      L.push(`   Eligió: ${x.eleccion}`);
+      if(!x.acierto) L.push(`   Esperada: ${x.esperada}`);
+      L.push(`   Relecturas: ${x.relecturas} · Tiempo: ${x.segundos}s`);
+    });
+  }
+  L.push('');
+  L.push('_'+ESCALA+' '+CONC_TXT+'_');
+  if(S.jornada<3) L.push(`_Jornada ${S.jornada+1}: ${proxima()}_`);
+  return L.join('\n');
+}
+function proxima(){
+  const p=planes(S.hist.slice(0,S.jornada))[S.jornada-1]; if(!p) return '';
+  return ['L','I','R'].map(k=>`${SK[k].corto} ${p.info[k].cant} (${p.info[k].dif})`).join(', ')+'.';
+}
+function planInfo(){ if(S.jornada<2) return null; const p=planes(S.hist.slice(0,S.jornada-1))[S.jornada-2]; return p?p.info:null; }
+function planHTML(){
+  const inf=planInfo(); if(!inf) return '';
+  return `<h3>Cómo se armó esta jornada</h3><div class="refuerzo" style="background:#eef5ff;border-color:#c9d8f7">${['L','I','R'].map(k=>`${inf[k].dif==='desafío'?'⭐':'🔁'} <b>${SK[k].nombre}</b>: ${inf[k].cant} misiones de ${inf[k].dif}`).join('<br>')}
+   <div class="small muted" style="margin-top:6px">Según la jornada anterior: más misiones para las habilidades más bajas; misiones de desafío para las habilidades logradas.</div></div>`;
+}
+function consolidadoHTML(){
+  const co=consolidado(); if(!co) return '';
+  const lmc=mejorarDe(co.r,co.cnt);
+  return `<h3>Consolidado de las jornadas 1 a ${co.n}</h3><div class="evol"><table><tr><th></th><th>Puntaje</th><th>%</th><th>Nota</th></tr>
+   ${['L','I','R'].map(k=>{const nt=nota(co.r[k],co.cnt[k]);return `<tr><td>${SK[k].corto}</td><td>${co.r[k]}/${co.cnt[k]}</td><td>${pct(co.r[k],co.cnt[k])}%</td><td><b class="${nt<4?'tr':''}">${fN(nt)}</b></td></tr>`}).join('')}
+   <tr><td>Total</td><td><b>${co.total}/${co.max}</b></td><td>${pct(co.total,co.max)}%</td><td><b class="${nota(co.total,co.max)<4?'tr':''}" style="font-size:17px">${fN(nota(co.total,co.max))}</b><br><small>${concepto(nota(co.total,co.max)).t}</small></td></tr></table></div>
+   <p class="small" style="margin-top:8px"><b>${lmc.length?`En el conjunto de las jornadas, ${esc(S.nombre)} debe mejorar ${unirY(lmc.map(x=>SK[x.k].nombre))}.`:`En el conjunto de las jornadas, ${esc(S.nombre)} logró las tres habilidades.`}</b></p>`;
+}
+function evolHTML(){
+  if(S.hist.length<2) return '';
+  return `<h3>Evolución por jornada</h3><div class="evol"><table><tr><th></th>${S.hist.map(h=>`<th>J${h.n}</th>`).join('')}</tr>
+    ${['L','I','R'].map(k=>`<tr><td>${SK[k].corto}</td>${S.hist.map(h=>{const n=nivelP(h.r[k],h.cnt[k]);return `<td><b>${h.r[k]}/${h.cnt[k]}</b><span class="pill ${n.c}">${pct(h.r[k],h.cnt[k])}%</span></td>`}).join('')}</tr>`).join('')}
+    <tr><td>Total</td>${S.hist.map(h=>`<td><b>${h.total}/${h.cnt.L+h.cnt.I+h.cnt.R}</b></td>`).join('')}</tr></table></div>`;
+}
+function pantallaFinal(){
+  const ultimaJ = S.jornada>=3;
+  app.innerHTML = `
+   <div class="center" style="margin-top:16px">
+     <div class="logo pop">${ultimaJ?'¡3 jornadas<br>completadas!':`¡Jornada ${S.jornada}<br>completada!`}</div>
+   </div>
+   <div style="margin-top:14px">${rutaHTML(NM,NM)}</div>
+   <div class="panel center">
+     <div style="font-size:44px">${ultimaJ?'🏆📦':'🏁📦'}</div>
+     <h2 style="margin:6px 0 8px">¡Gracias, ${esc(S.nombre.split(' ')[0])}!</h2>
+     <p style="font-size:17px">Entregaste los <b>${NM} paquetes</b> de la jornada ${S.jornada}.${ultimaJ?' ¡Terminaste todo tu turno en Rápido Express!':''}</p>
+     <div class="jdots">${[1,2,3].map(j=>`<span class="${j<=S.hist.length?'ok':''}">${j<=S.hist.length?'✓':j}</span>`).join('')}</div>
+     <div class="codbox"><span>Tu código de progreso</span><b>${codigo()}</b><small>${ultimaJ?'Guárdalo como respaldo.':'Anótalo: sirve para continuar en otro celular.'}</small></div>
+     <p id="envioEstado" class="small" style="margin-top:12px;font-weight:700;color:var(--azul)">${estadoEnvioHTML()}</p>
+   </div>
+   ${!ultimaJ?`<button class="btn" id="sigj">Comenzar la jornada ${S.jornada+1} 🚚</button>`:''}
+   <button class="btn verde" id="wa">Enviar mi registro al profe por WhatsApp 📲</button>
+   <button class="btn ${ultimaJ?'':'azul'}" id="pdf">Descargar PDF de las jornadas 📄</button>
+   <button class="btn azul" id="ver">Ver mi registro 📋</button>
+   <button class="btn blanco" id="otra">Salir al inicio</button>
+   ${!ultimaJ?'<p class="center small muted" style="margin-top:12px">Puedes jugar la siguiente jornada ahora o después: tu progreso queda guardado en este celular.</p>':''}`;
+  window.scrollTo(0,0);
+  if(!ultimaJ) document.getElementById('sigj').addEventListener('click', ()=>{ prepararJornada(S.jornada+1); pantallaJornada(); });
+  document.getElementById('wa').addEventListener('click', ()=>pantallaInforme(true));
+  document.getElementById('ver').addEventListener('click', ()=>pantallaInforme(false));
+  document.getElementById('pdf').addEventListener('click', descargarPDF);
+  document.getElementById('otra').addEventListener('click', pantallaInicio);
+}
+
+function pantallaInforme(irAEnviar){
+  const {r,cnt,total,nivel} = resultados();
+  const lm = mejorarDe(r,cnt);
+  app.innerHTML = `
+   <div class="panel rep">
+     <div class="center">
+       <div class="misionTag" style="background:var(--azul)">📋 Registro · Jornada ${S.jornada} de 3</div>
+       <h2 style="margin:6px 0 2px">${esc(S.nombre)}</h2>
+       <div class="muted small">${S.curso?esc(S.curso)+' · ':''}${fecha(S.inicio||new Date())} · Código ${codigo()}</div>
+       <div class="notas2">
+         <div><div class="total">${total}<span style="font-size:22px;color:var(--suave)">/${NM}</span></div><div class="muted small">Puntaje</div></div>
+         <div><div class="total notaG ${nota(total,NM)<4?'rojo':''}">${fN(nota(total,NM))}</div><div class="muted small">Nota de la jornada</div></div>
+         <div><div class="total" style="color:var(--tinta);font-size:30px;padding-top:8px">${concepto(nota(total,NM)).s}</div><div class="muted small">${concepto(nota(total,NM)).t}</div></div>
+       </div>
+     </div>
+     <h3>Resultado y nota por habilidad lectora</h3>
+     ${['L','I','R'].map(k=>{const n=nivel(k), nt=nota(r[k],cnt[k]);return `<div class="skill"><div class="n">${r[k]}/${cnt[k]}</div><div class="t">${SK[k].nombre}<div class="lv ${n.c}" style="display:block;width:max-content;margin-top:4px">${n.t}</div></div><div class="nt ${nt<4?'rojo':''}">${fN(nt)}<div class="muted" style="font-size:12px;font-weight:800">${concepto(nt).t}</div></div></div>`}).join('')}
+     <h3>Habilidades que debe mejorar</h3>
+     <div class="refuerzo ${lm.length?'':'okbox'}"><p style="margin:0 0 6px"><b>${esc(fraseMejorar(lm))}</b></p>
+       ${lm.map(x=>`<div class="reco">➤ <b>${SK[x.k].nombre}:</b> ${RECO[x.k]}<ul style="margin:4px 0 0 18px;padding:0">${ACT[x.k].map(a=>`<li>${a}</li>`).join('')}</ul></div>`).join('')}
+       ${S.jornada<3?`<div style="margin-top:8px">➡️ Jornada ${S.jornada+1}: ${esc(proxima())}</div>`:''}</div>
+     ${consolidadoHTML()}
+     ${planHTML()}
+     ${evolHTML()}
+     ${S.registros.length?`<h3>Decisiones y respuestas esperadas</h3>
+     ${S.registros.map(x=>`<div class="det">
+        <div class="h"><span>${x.id}. ${esc(x.titulo)}${x.mg?' 🎮':''}${x.desafio?' ⭐':''}</span><span class="tag">${SK[x.skill].corto}</span></div>
+        <div>Eligió: <b>${esc(x.eleccion)}</b> <span class="${x.acierto?'ok':'no'}">${x.acierto?'✔':'✘'}</span></div>
+        <div>Esperada: ${esc(x.esperada)}</div>
+        <div class="muted small">Relecturas: ${x.relecturas} · Tiempo: ${x.segundos} s</div>
+        <div class="muted small" style="margin-top:3px"><i>${esc(x.foco)}</i></div>
+      </div>`).join('')}`:'<p class="muted small">El detalle de decisiones de esta jornada se registró en otro dispositivo.</p>'}
+     <p class="muted small" style="margin-top:10px">${ESCALA} ${CONC_TXT} Nivel por habilidad: 80% o más Logrado · 50–79% En desarrollo · menos de 50% Requiere refuerzo. Se indica «debe mejorar» toda habilidad bajo Logrado. Se registra solo la primera decisión de cada misión. 🎮 = minijuego.</p>
+   </div>
+   <div class="panel" id="envio">
+     <h3 style="margin-bottom:6px">Enviar por WhatsApp</h3>
+     <p class="small muted">Enviarlo es voluntario. Si tu profesor/a te dio su número, escríbelo aquí (con código de país, ej: 56912345678). Si lo dejas vacío, podrás elegir el contacto en WhatsApp.</p>
+     <input class="txt" id="tel" inputmode="tel" placeholder="56912345678" value="${esc(S.telProf)}">
+     <div style="height:12px"></div>
+     <button class="btn verde" id="enviar">Enviar por WhatsApp 📲</button>
+     <button class="btn" id="pdf2">Descargar PDF 📄</button>
+     <button class="btn blanco" id="copiar">Copiar registro 📋</button>
+     <div class="copiado" id="copiado">¡Registro copiado! Pégalo donde quieras.</div>
+   </div>
+   <button class="btn azul" id="volver">◀ Volver</button>`;
+  window.scrollTo(0,0);
+  if(irAEnviar){ setTimeout(()=>document.getElementById('envio').scrollIntoView({behavior:'smooth'}),150); }
+  document.getElementById('enviar').addEventListener('click', ()=>{
+    const tel = document.getElementById('tel').value.replace(/[^\d]/g,'');
+    S.telProf = tel;
+    const txt = encodeURIComponent(textoInforme());
+    const url = tel ? `https://wa.me/${tel}?text=${txt}` : `https://wa.me/?text=${txt}`;
+    window.open(url,'_blank') || (location.href = url);
+  });
+  document.getElementById('copiar').addEventListener('click', copiar);
+  document.getElementById('pdf2').addEventListener('click', descargarPDF);
+  document.getElementById('volver').addEventListener('click', pantallaFinal);
+}
+function copiar(){
+  const t = textoInforme();
+  const ok = ()=>{ const c=document.getElementById('copiado'); c.style.display='block'; setTimeout(()=>c.style.display='none',2500); };
+  const viejo = ()=>{ const a=document.createElement('textarea'); a.value=t; a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
+    try{ document.execCommand('copy'); ok(); }catch(e){} document.body.removeChild(a); };
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(t).then(ok, viejo); } else viejo();
+}
+
+/* ---------- PDF (generado sin bibliotecas) ---------- */
+function pdfTxt(str){
+  const rep = {'–':'-','—':'-','…':'...','‘':"'",'’':"'",'“':'"','”':'"','•':'-','✔':'','✘':'','°':'°'};
+  let out='';
+  for(const ch of String(str).normalize('NFC')){
+    if(rep[ch]!==undefined){ out+=rep[ch]; continue; }
+    const c = ch.codePointAt(0);
+    if(c>=32 && c<256 && !(c>=127 && c<160)) out+=ch;
+  }
+  return out.replace(/\s+/g,' ').trim();
+}
+function pdfEsc(s){ return s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+function anchoTxt(s,size,bold){
+  let w=0;
+  for(const ch of s){
+    if(' .,;:!|il\'ítÍ'.includes(ch)) w+=0.28;
+    else if('fjrI()[]-'.includes(ch)) w+=0.36;
+    else if('mwMW'.includes(ch)) w+=0.86;
+    else if(ch>='A'&&ch<='Z' || 'ÁÉÓÚÑ'.includes(ch)) w+=0.68;
+    else if(ch>='0'&&ch<='9') w+=0.56;
+    else w+=0.54;
+  }
+  return w*size*(bold?1.06:1);
+}
+function partir(s,size,bold,max){
+  const pal = s.split(' '); const lineas=[]; let l='';
+  pal.forEach(p=>{ const t = l?l+' '+p:p; if(anchoTxt(t,size,bold)>max && l){ lineas.push(l); l=p; } else l=t; });
+  if(l) lineas.push(l); return lineas;
+}
+function misPor(k){ return MISIONES.filter(m=>m.skill===k).map(m=>m.id).join(', '); }
+function crearPDF(){
+  const W=595, H=842, M=46, AN=W-2*M;
+  const paginas=[]; let ops=[]; let y;
+  const col = h=>{ const n=parseInt(h.slice(1),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' '); };
+  const rect=(x,yy,w,h,c)=>ops.push(`${col(c)} rg ${x.toFixed(1)} ${yy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`);
+  const txt=(x,yy,size,bold,s,c)=>ops.push(`BT /${bold?'F2':'F1'} ${size} Tf ${col(c||'#23233a')} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfEsc(pdfTxt(s))}) Tj ET`);
+  const txtR=(xr,yy,size,bold,s,c)=>txt(xr-anchoTxt(pdfTxt(s),size,bold),yy,size,bold,s,c);
+  const pie=()=>{ txt(M,24,8.5,false,'Repartidor por un día - '+S.nombre+' - Código '+codigo(),'#9aa1b3'); txtR(W-M,24,8.5,false,'Página '+(paginas.length+1),'#9aa1b3'); };
+  const nueva=()=>{ if(ops.length){ pie(); paginas.push(ops.join('\n')); } ops=[]; y=H-M; };
+  const espacio=h=>{ if(y-h<M+24) nueva(); };
+  const parrafo=(s,size,bold,c,x0,ancho,inter)=>{
+    partir(pdfTxt(s),size,bold,ancho||AN).forEach(l=>{ espacio(size+4); txt(x0||M,y-size,size,bold,l,c); y-=size+(inter||4); });
+  };
+  const colN = nt=> nt<4?'#e5484d':(nt<5.5?'#2f6fed':'#22b07d');
+  const titulo=(t,c)=>{ espacio(40); txt(M,y-14,14,true,t,c); y-=26; };
+
+  const hist = S.hist.slice();
+  const nJ = hist.length;
+  const completo = nJ>=3;
+  const listaDe = n => n===1 ? J1 : planes(hist.slice(0,n-1))[n-2].lista;
+  const infoDe = n => n===1 ? null : planes(hist.slice(0,n-1))[n-2].info;
+  // registros de la jornada en curso, si no están guardados aún
+  hist.forEach(h=>{ if(h.n===S.jornada && (!h.regs||!h.regs.length) && S.registros.length) h.regs=S.registros; });
+
+  /* ---------- Portada + informe final ---------- */
+  nueva();
+  rect(0,H-110,W,110,'#ff7a3d');
+  txt(M,H-50,24,true,'Repartidor por un día','#ffffff');
+  txt(M,H-74,13,true,completo?'Informe final de comprensión lectora - 3 jornadas':'Informe de avance - jornadas 1 a '+nJ+' de 3','#ffffff');
+  txt(M,H-94,10,false,'Diagnóstico de habilidades: Localizar información, Interpretar, Reflexionar y evaluar','#ffe9dc');
+  y=H-136;
+  txt(M,y,13,true,'Estudiante: '); txt(M+anchoTxt('Estudiante: ',13,true),y,13,false,S.nombre);
+  y-=18;
+  txt(M,y,10.5,false,(S.curso?'Curso: '+S.curso+'  |  ':'')+'Código: '+codigo()+'  |  Emitido: '+fecha(new Date()),'#6b6b85');
+  y-=12;
+  const fechasJ = hist.map(h=>'J'+h.n+': '+(h.fecha?fecha(new Date(h.fecha)).slice(0,10):'otro dispositivo')).join('   ');
+  txt(M,y-8,10,false,'Fechas de juego - '+fechasJ,'#6b6b85');
+  y-=30;
+
+  // Consolidado
+  const C={r:{L:0,I:0,R:0},cnt:{L:0,I:0,R:0}};
+  hist.forEach(h=>['L','I','R'].forEach(k=>{ C.r[k]+=h.r[k]; C.cnt[k]+=h.cnt[k]; }));
+  const cTot=C.r.L+C.r.I+C.r.R, cMax=C.cnt.L+C.cnt.I+C.cnt.R, nFin=nota(cTot,cMax);
+  rect(M,y-78,AN,78,'#eef5ff');
+  txt(M+16,y-30,12,true,completo?'NOTA FINAL':'NOTA PARCIAL','#6b6b85');
+  txt(M+16,y-64,36,true,fN(nFin),colN(nFin));
+  txtR(W-M-16,y-30,11,true,'CONCEPTO','#6b6b85'); txtR(W-M-16,y-56,20,true,concepto(nFin).t,colN(nFin));
+  txt(M+120,y-30,12,true,'Puntaje total: '+cTot+'/'+cMax+'  ('+pct(cTot,cMax)+'%)');
+  txt(M+120,y-48,10,false,(completo?'Considera las 3 jornadas':'Considera '+nJ+(nJ===1?' jornada':' jornadas'))+' ('+cMax+' misiones).','#6b6b85');
+  txt(M+120,y-63,9.5,false,'Escala 1,0 a 7,0; 60% de exigencia.','#6b6b85');
+  y-=100;
+
+  // Tabla de calificaciones por habilidad y jornada
+  titulo('Calificaciones por habilidad'); y-=10;
+  const cx=[M+10, M+165, M+228, M+291, M+356, M+421];
+  rect(M,y-8,AN,22,'#23233a');
+  txt(cx[0],y,10,true,'Habilidad','#ffffff');
+  [1,2,3].forEach((j,i)=>txt(cx[i+1],y,10,true,'Jornada '+j,'#ffffff'));
+  txt(cx[4],y,10,true,'Final','#ffffff'); txt(cx[5],y,10,true,'Concepto / nivel','#ffffff');
+  y-=12;
+  ['L','I','R'].forEach((k,ix)=>{
+    y-=30; if(ix%2===0) rect(M,y-8,AN,30,'#f7f8fc');
+    txt(cx[0],y+4,11,true,SK[k].nombre.replace(' información',''));
+    [1,2,3].forEach((j,i)=>{
+      const h=hist[j-1];
+      if(!h){ txt(cx[i+1],y+4,10,false,'-','#9aa1b3'); return; }
+      const nt=nota(h.r[k],h.cnt[k]);
+      txt(cx[i+1],y+6,12,true,fN(nt),colN(nt));
+      txt(cx[i+1],y-5,8,false,h.r[k]+'/'+h.cnt[k],'#6b6b85');
+    });
+    const nf=nota(C.r[k],C.cnt[k]), nv=nivelP(C.r[k],C.cnt[k]);
+    txt(cx[4],y+6,13,true,fN(nf),colN(nf));
+    txt(cx[4],y-5,8,false,C.r[k]+'/'+C.cnt[k]+' ('+pct(C.r[k],C.cnt[k])+'%)','#6b6b85');
+    txt(cx[5],y+6,10,true,concepto(nf).t,colN(nf)); txt(cx[5],y-5,8,false,nv.t,nv.col);
+  });
+  y-=30; rect(M,y-8,AN,30,'#eef0f7');
+  txt(cx[0],y+4,11,true,'Nota de la jornada');
+  [1,2,3].forEach((j,i)=>{ const h=hist[j-1]; if(!h){ txt(cx[i+1],y+4,10,false,'-','#9aa1b3'); return; }
+    const m=h.cnt.L+h.cnt.I+h.cnt.R, nt=nota(h.total,m); txt(cx[i+1],y+6,12,true,fN(nt),colN(nt)); txt(cx[i+1],y-5,8,false,h.total+'/'+m,'#6b6b85'); });
+  txt(cx[4],y+6,13,true,fN(nFin),colN(nFin)); txt(cx[4],y-5,8,false,cTot+'/'+cMax,'#6b6b85'); txt(cx[5],y+6,10,true,concepto(nFin).t,colN(nFin));
+  y-=34;
+
+  // Habilidades que debe mejorar (consolidado)
+  {
+    const lm=mejorarDe(C.r,C.cnt);
+    const fr=partir(pdfTxt(fraseMejorar(lm)),11.5,true,AN-24);
+    const rl=lm.map(x=>partir(pdfTxt(SK[x.k].nombre+': '+RECO[x.k]+' Actividades: '+ACT[x.k].map((a,i)=>(i+1)+') '+a).join(' ')),10,false,AN-36));
+    const tend = hist.length>1 ? ['L','I','R'].map(k=>{ const a=nota(hist[0].r[k],hist[0].cnt[k]), b=nota(hist[nJ-1].r[k],hist[nJ-1].cnt[k]); return SK[k].corto+' '+fN(a)+' -> '+fN(b)+(b>a?' (sube)':(b<a?' (baja)':' (igual)')); }).join(';  ') : '';
+    const hB = 32 + fr.length*15 + rl.reduce((a,b)=>a+b.length*13+4,0) + (tend?20:0) + 8;
+    espacio(hB+10);
+    rect(M,y-hB,AN,hB,lm.length?'#fff1f1':'#ecfbf4');
+    txt(M+12,y-19,13,true,completo?'Conclusión: habilidades que debe mejorar':'Habilidades que debe mejorar (hasta ahora)', lm.length?'#c62828':'#148a5f');
+    let yy=y-37;
+    fr.forEach(l=>{ txt(M+12,yy,11.5,true,l); yy-=15; });
+    rl.forEach(ls=>{ yy-=2; ls.forEach((l,i)=>{ txt(M+(i?24:14),yy,10,false,(i?'':'> ')+l); yy-=13; }); yy-=2; });
+    if(tend){ yy-=6; txt(M+12,yy,8.8,true,'Evolución de notas (J1 -> J'+nJ+'): '+tend,'#2f6fed'); }
+    y-=hB+18;
+  }
+  parrafo(CONC_TXT+' Nivel por habilidad: 80% o más Logrado; 50-79% En desarrollo; menos de 50% Requiere refuerzo. «Debe mejorar» incluye toda habilidad bajo Logrado; es prioritaria si su nota es menor que 4,0. La jornada 1 tiene 15 misiones (5 por habilidad). Las jornadas 2 y 3 se arman según el nivel de la jornada anterior: más misiones para las habilidades más bajas y misiones de desafío para las logradas. Se registra solo la primera decisión de cada misión.',8.5,false,'#6b6b85');
+
+  /* ---------- Una sección por jornada ---------- */
+  hist.forEach(h=>{
+    nueva();
+    const lista=listaDe(h.n), info=infoDe(h.n), regs=h.regs||[];
+    const maxJ=h.cnt.L+h.cnt.I+h.cnt.R, nJor=nota(h.total,maxJ);
+    rect(0,H-70,W,70,['#ff7a3d','#2f6fed','#7b5cff'][h.n-1]);
+    txt(M,H-40,18,true,'Jornada '+h.n+' de 3 - '+BARRIO[h.n],'#ffffff');
+    txt(M,H-58,10,false,(h.fecha?'Jugada el '+fecha(new Date(h.fecha)):'Jugada en otro dispositivo')+'  |  '+maxJ+' misiones, '+lista.filter(m=>m.mg).length+' minijuegos','#ffffff');
+    y=H-96;
+    rect(M,y-50,AN,50,'#f7f8fc');
+    txt(M+14,y-33,26,true,h.total+'/'+maxJ,'#2f6fed');
+    txt(M+110,y-22,11,true,'Puntaje de la jornada ('+pct(h.total,maxJ)+'% de logro)');
+    txt(M+110,y-37,9.5,false,'Nota de la jornada en escala 1,0 a 7,0 (60% de exigencia)','#6b6b85');
+    txtR(W-M-14,y-30,26,true,fN(nJor),colN(nJor)); txtR(W-M-14,y-44,9,true,concepto(nJor).t,colN(nJor));
+    y-=70;
+    ['L','I','R'].forEach(k=>{
+      y-=26; const n=h.r[k], c=h.cnt[k], nv=nivelP(n,c), nt=nota(n,c);
+      txt(M,y+6,11.5,true,SK[k].nombre);
+      const bx=M+168, bw=130;
+      rect(bx,y+2,bw,13,'#e7e9f3'); if(n>0) rect(bx,y+2,bw*n/c,13,nv.col);
+      txt(bx+bw+10,y+5,11.5,true,n+'/'+c);
+      txt(bx+bw+44,y+5,11.5,true,'Nota '+fN(nt),colN(nt));
+      txt(bx+bw+112,y+5,9,true,concepto(nt).t,colN(nt));
+      if(info){ y-=12; txt(M,y+4,8.5,false,info[k].cant+' misiones de '+info[k].dif,'#6b6b85'); }
+    });
+    y-=22;
+    const lmJ=mejorarDe(h.r,h.cnt);
+    parrafo('En esta jornada: '+fraseMejorar(lmJ),10.5,true,lmJ.length?'#c62828':'#148a5f');
+    y-=10;
+    if(!regs.length){
+      parrafo('El detalle de las decisiones de esta jornada no está disponible en este dispositivo (la jornada se jugó en otro celular y se continuó con el código de progreso).',10,false,'#6b6b85');
+      return;
+    }
+    titulo('Decisiones tomadas y respuestas esperadas');
+    regs.forEach(x=>{
+      const lin = partir(pdfTxt('Eligió: '+x.eleccion),10,false,AN-24).length
+                + (x.acierto?0:partir(pdfTxt('Esperada: '+x.esperada),10,false,AN-24).length)
+                + partir(pdfTxt(x.foco),8.5,false,AN-24).length;
+      const alto = 30 + lin*13 + 12;
+      espacio(alto+8);
+      y-=6;
+      rect(M,y-alto,4,alto,x.acierto?'#22b07d':'#e5484d');
+      rect(M+4,y-alto,AN-4,alto,'#f7f8fc');
+      txt(M+14,y-16,11,true,x.id+'. '+x.titulo+(x.desafio?'  (desafío)':''));
+      const et = SK[x.skill].corto+'  |  '+(x.acierto?'Coincide con lo esperado':'No coincide');
+      txtR(W-M-12,y-16,9,true,et,x.acierto?'#148a5f':'#c62828');
+      y-=29;
+      parrafo('Eligió: '+x.eleccion,10,false,'#23233a',M+14,AN-24,3);
+      if(!x.acierto) parrafo('Esperada: '+x.esperada,10,false,'#2f6fed',M+14,AN-24,3);
+      parrafo(x.foco,8.5,false,'#6b6b85',M+14,AN-24,2.5);
+      txt(M+14,y-9,8.5,false,'Relecturas del mensaje: '+x.relecturas+'   |   Tiempo en la misión: '+x.segundos+' s','#6b6b85');
+      y-=16;
+    });
+  });
+  pie();
+
+  paginas.push(ops.join('\n'));
+
+  // Ensamblar archivo PDF
+  const objs=[];
+  const n = paginas.length;
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  const kids=[]; for(let i=0;i<n;i++) kids.push((5+i*2)+' 0 R');
+  objs[2]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>`;
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  paginas.forEach((c,i)=>{
+    const po=5+i*2, co=6+i*2;
+    objs[po]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${co} 0 R >>`;
+    objs[co]=`<< /Length ${c.length} >>\nstream\n${c}\nendstream`;
+  });
+  let out='%PDF-1.4\n%âãÏÓ\n'; const off=[];
+  for(let i=1;i<objs.length;i++){ off[i]=out.length; out+=`${i} 0 obj\n${objs[i]}\nendobj\n`; }
+  const xref=out.length;
+  out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+  for(let i=1;i<objs.length;i++) out+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  out+=`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes=new Uint8Array(out.length);
+  for(let i=0;i<out.length;i++) bytes[i]=out.charCodeAt(i)&255;
+  return bytes;
+}
+function descargarPDF(){
+  const bytes = crearPDF();
+  const nombre = 'Repartidor_'+(S.hist.length>=3?'Informe_final_':'Avance_J'+S.hist.length+'_')+(S.nombre.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'registro')+'.pdf';
+  const blob = new Blob([bytes],{type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=nombre; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+}
+
+/* Aviso al salir a mitad de jornada */
+window.addEventListener('beforeunload', e=>{
+  if(S.registros.length>0 && S.registros.length<MISIONES.length){ e.preventDefault(); e.returnValue=''; }
+});
+
+pantallaInicio();
+})();
+</script>
+</body>
+</html>
