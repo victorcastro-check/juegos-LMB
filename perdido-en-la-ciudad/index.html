@@ -7,7 +7,7 @@
      Pega entre las comillas la URL de implementación de Google Apps Script
      (la dirección que termina en /exec). No pegues aquí contraseñas.
      ===================================================================== */
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzzaDCHFLyubly3hc7jpoxmwDDE78FoO_pQt1J0AS8iiGFI0hyS3O9Oxd6qLQGR6gGTJg/exec";
+  const APPS_SCRIPT_URL = "PEGAR_AQUI_URL_DE_IMPLEMENTACION";
   /* Alternativa cómoda desde el celular: deja la línea anterior tal cual y pega
      la URL en el archivo pequeño «config.js» (se carga a continuación). */
 </script>
@@ -155,8 +155,8 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
 .reg-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
 .reg-datos{display:grid;gap:6px;align-content:start}
 .reg-datos label,.reg-pj legend{font-weight:700;font-size:15px}
-.reg-datos input,.reg-datos select{font:16px var(--lee);padding:10px;border:3px solid #000;background:#fbf6e6;color:var(--tinta);width:100%;border-radius:0;min-height:44px}
-.reg-datos input:focus,.reg-datos select:focus{outline:3px solid var(--oro)}
+.reg-datos input,.reg-datos select,#rPersonaje{font:16px var(--lee);padding:10px;border:3px solid #000;background:#fbf6e6;color:var(--tinta);width:100%;border-radius:0;min-height:44px}
+.reg-datos input:focus,.reg-datos select:focus,#rPersonaje:focus{outline:3px solid var(--oro)}
 .fila2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
 .error{color:#ffb0a0;margin:0;min-height:1.4em;font-weight:700}
 .reg-pj{border:2px solid rgba(246,211,107,.5);margin:0;padding:8px 10px}
@@ -165,11 +165,14 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
 .pj input{position:absolute;opacity:0;pointer-events:none}
 .pj canvas{width:clamp(64px,16vh,110px);height:clamp(64px,16vh,110px);image-rendering:pixelated;background:linear-gradient(#8cc4ec,#d4eeff 70%,#c8c0b4 70%)}
 .pj:has(input:checked){outline:3px solid var(--oro);background:#3d3380}
+.pj-nombre{min-height:1.3em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--oro)}
+.pj-etq{display:block;margin-top:8px;font-weight:700;font-size:15px}
+#rPersonaje{width:100%;margin-top:4px}
 .pj:has(input:focus-visible){outline:3px solid #fff}
 .nota{margin:6px 0 0;font-size:13px;opacity:.85}
 .reg-botones{display:flex;justify-content:space-between;gap:10px}
 @media (max-width:620px){.reg-grid{grid-template-columns:1fr}}
-@media (max-height:430px){.registro-panel{padding:10px 14px;gap:8px}.reg-datos input,.reg-datos select{min-height:40px;padding:7px}.pj canvas{width:58px;height:58px}}
+@media (max-height:430px){.registro-panel{padding:10px 14px;gap:8px}.reg-datos input,.reg-datos select,#rPersonaje{min-height:40px;padding:7px}.pj canvas{width:58px;height:58px}}
 
 /* ---------- Ventanas ---------- */
 #velo{position:absolute;inset:0;background:rgba(10,6,24,.45);z-index:20}
@@ -542,9 +545,11 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
         <fieldset class="reg-pj">
           <legend>Elige tu personaje</legend>
           <div class="pjs">
-            <label class="pj"><input type="radio" name="personaje" value="m" checked><canvas width="48" height="48" data-pj="m"></canvas><span>Masculino</span></label>
-            <label class="pj"><input type="radio" name="personaje" value="f"><canvas width="48" height="48" data-pj="f"></canvas><span>Femenino</span></label>
+            <label class="pj"><input type="radio" name="personaje" value="m" checked><canvas width="48" height="48" data-pj="m" aria-label="Personaje 1"></canvas><span class="pj-nombre" data-pjn="m"></span></label>
+            <label class="pj"><input type="radio" name="personaje" value="f"><canvas width="48" height="48" data-pj="f" aria-label="Personaje 2"></canvas><span class="pj-nombre" data-pjn="f"></span></label>
           </div>
+          <label for="rPersonaje" class="pj-etq">Ponle un nombre a tu personaje</label>
+          <input id="rPersonaje" name="nombrePersonaje" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ej.: Rayo">
           <p class="nota">Ambos personajes tienen las mismas capacidades.</p>
         </fieldset>
       </div>
@@ -638,7 +643,7 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
 (function () {
   'use strict';
   const PLC = (window.PLC = window.PLC || {});
-  PLC.VERSION = '1.1.0';
+  PLC.VERSION = '1.1.1';
 
   /* ---------- Configuración general del motor ---------- */
   PLC.CFG = {
@@ -764,6 +769,7 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
         grupo: curso <= 2 ? '1-2' : '3-4'             // determina el banco de desafíos
       },
       personaje: datos.personaje === 'f' ? 'f' : 'm', // no afecta capacidades
+      nombrePersonaje: String(datos.nombrePersonaje || '').trim().replace(/\s+/g, ' ').slice(0, 14),  // solo para el juego: no se envía ni va al informe
       creada: Date.now(),
       tiempoJuego: 0,
       vidas: PLC.CFG.VIDAS_INICIO,
@@ -9282,6 +9288,7 @@ PLC.Logos = {
     const p = PLC.partida;
     ui.ventana('Pausa',
       '<p><b>' + U.esc(p.estudiante.nombre) + '</b> · ' + p.estudiante.curso + '° medio ' + U.esc(p.estudiante.letra) + '</p>' +
+      (p.nombrePersonaje ? '<p>Personaje: <b>' + U.esc(p.nombrePersonaje) + '</b></p>' : '') +
       '<p>Tiempo de juego: <b>' + U.reloj(p.tiempoJuego) + '</b> · La partida se guarda automáticamente.</p>',
       botones, { alCerrar: () => { pausado = false; } });
   }
@@ -9347,6 +9354,7 @@ PLC.Logos = {
     else if (continuar && p.checkpoint) { escena = p.checkpoint.escena; x = p.checkpoint.x; }
     if (continuar && PLC.Escenarios[escena].interior && PLC.Escenarios[escena].padre) posPadre[PLC.Escenarios[escena].padre] = p.pos && p.pos.padreX || null;
     PLC.registrar(continuar ? 'continuar_partida' : 'nueva_partida', {});
+    if (p.nombrePersonaje) setTimeout(() => ui.toast((continuar ? '¡DE VUELTA, ' : '¡EN MARCHA, ') + p.nombrePersonaje.toUpperCase() + '!', 2200), 900);
     iniciarTransicion(() => {
       cargarEscena(escena, x);
       ui.hud({ progreso: avance(), etapa: etiquetaEtapa(), objetivo: textoObjetivo() });
@@ -9370,6 +9378,12 @@ PLC.Logos = {
     });
   }
 
+  /* El nombre escrito aparece bajo el personaje elegido */
+  function nombrarPersonajes() {
+    const sel = document.querySelector('input[name=personaje]:checked'), n = $('#rPersonaje').value.trim();
+    document.querySelectorAll('[data-pjn]').forEach((s) => { s.textContent = sel && sel.value === s.getAttribute('data-pjn') ? (n || '¿Nombre?') : ''; });
+  }
+
   function validarRegistro() {
     const nom = $('#rNombres').value.trim().replace(/\s+/g, ' '), ape = $('#rApellidos').value.trim().replace(/\s+/g, ' ');
     const curso = $('#rCurso').value;
@@ -9377,6 +9391,9 @@ PLC.Logos = {
     if (ape.length < 2) return 'Escribe tus apellidos.';
     if (!/^[\p{L}' .-]+$/u.test(nom + ' ' + ape)) return 'El nombre y los apellidos solo pueden contener letras.';
     if (!curso) return 'Selecciona tu curso.';
+    const pj = $('#rPersonaje').value.trim();
+    if (pj.length < 2) return 'Ponle un nombre a tu personaje.';
+    if (!/^[\p{L}\p{N}' .-]+$/u.test(pj)) return 'El nombre del personaje solo puede tener letras y números.';
     const cfg = PLC.configServidor || {};
     if (PLC.Envio && PLC.Envio.configurado() && cfg.requiereCodigo === true && !$('#rCodigo').value.trim()) return 'Escribe el código de la clase que te dio tu profesor.';
     return '';
@@ -9387,7 +9404,7 @@ PLC.Logos = {
     $('#bNueva').onclick = () => {
       PLC.audio.sfx('confirmar');
       const g = PLC.verPartidaGuardada();
-      const ir = () => { $('#pTitulo').hidden = true; $('#pRegistro').hidden = false; $('#rError').textContent = ''; ['#rNombres', '#rApellidos', '#rCodigo'].forEach((s) => { $(s).value = ''; }); $('#rCodigoCaja').hidden = !(PLC.Envio && PLC.Envio.configurado() && (PLC.configServidor || {}).requiereCodigo === true); setTimeout(() => $('#rNombres').focus(), 50); };
+      const ir = () => { $('#pTitulo').hidden = true; $('#pRegistro').hidden = false; $('#rError').textContent = ''; ['#rNombres', '#rApellidos', '#rCodigo', '#rPersonaje'].forEach((s) => { $(s).value = ''; }); nombrarPersonajes(); $('#rCodigoCaja').hidden = !(PLC.Envio && PLC.Envio.configurado() && (PLC.configServidor || {}).requiereCodigo === true); setTimeout(() => $('#rNombres').focus(), 50); };
       if (g && !g.cerrada) {
         ui.ventana('Nueva partida', '<p>Hay una partida guardada de <b>' + U.esc(iniciales(g.estudiante)) + '</b>. Si comienzas una nueva, la anterior se reemplazará en este dispositivo.</p>',
           [{ texto: 'Cancelar', accion: null }, { texto: 'Comenzar una nueva', primario: true, accion: ir }]);
@@ -9432,6 +9449,8 @@ PLC.Logos = {
       PLC.guardarConfig(); PLC.audio.init(); PLC.audio.aplicarConfig(); ui.iconoSonido();
       ui.toast(on ? 'SONIDO ACTIVADO' : 'SONIDO DESACTIVADO');
     };
+    $('#rPersonaje').addEventListener('input', nombrarPersonajes);
+    document.querySelectorAll('input[name=personaje]').forEach((r) => r.addEventListener('change', nombrarPersonajes));
     $('#bVolver').onclick = () => { $('#pRegistro').hidden = true; $('#pTitulo').hidden = false; };
     $('#fRegistro').addEventListener('submit', (ev) => {
       ev.preventDefault();
@@ -9440,7 +9459,7 @@ PLC.Logos = {
       if (err) { PLC.audio.sfx('error'); return; }
       const comenzar = () => {
         PLC.audio.sfx('confirmar');
-        PLC.nuevaPartida({ nombres: $('#rNombres').value, apellidos: $('#rApellidos').value, curso: $('#rCurso').value, letra: $('#rLetra').value, codigo: $('#rCodigo').value, personaje: document.querySelector('input[name=personaje]:checked').value });
+        PLC.nuevaPartida({ nombres: $('#rNombres').value, apellidos: $('#rApellidos').value, curso: $('#rCurso').value, letra: $('#rLetra').value, codigo: $('#rCodigo').value, personaje: document.querySelector('input[name=personaje]:checked').value, nombrePersonaje: $('#rPersonaje').value });
         if (esTactil) pantallaCompleta();
         iniciarJuego(false);
       };
