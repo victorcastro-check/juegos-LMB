@@ -638,7 +638,7 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
 (function () {
   'use strict';
   const PLC = (window.PLC = window.PLC || {});
-  PLC.VERSION = '1.0.1';
+  PLC.VERSION = '1.1.0';
 
   /* ---------- Configuración general del motor ---------- */
   PLC.CFG = {
@@ -7870,7 +7870,7 @@ PLC.Logos = {
     try {
       const j = await get({ accion: 'config' });
       if (j && j.ok) {
-        const c = { modalidad: j.modalidad, exigencia: j.exigencia, duracion: j.duracion, aviso: j.aviso, requiereCodigo: !!j.requiereCodigo };
+        const c = { modalidad: j.modalidad, exigencia: j.exigencia, duracion: j.duracion, aviso: j.aviso, requiereCodigo: !!j.requiereCodigo, avances: j.avances !== false };
         PLC.configServidor = c; ls(CLAVE_CFG, c);
         return c;
       }
@@ -7909,10 +7909,12 @@ PLC.Logos = {
   /* ---------- Cola local (sin datos visibles para otros estudiantes) ---------- */
   const cola = () => ls(CLAVE_COLA) || {};
   const guardarCola = (c) => ls(CLAVE_COLA, Object.keys(c).length ? c : null);
+  const claveDe = (payload) => payload.tipo === 'avance' ? payload.id + '#A' + payload.corte : payload.id;
   function encolar(payload) {
-    const c = cola();
-    if (!c[payload.id]) c[payload.id] = { payload, estado: 'PENDIENTE', intentos: 0, creado: Date.now() };
+    const c = cola(), k = claveDe(payload);
+    if (!c[k]) c[k] = { payload, estado: 'PENDIENTE', intentos: 0, creado: Date.now() };
     guardarCola(c);
+    return k;
   }
   function actualizarCola(id, cambios) {
     const c = cola(); if (!c[id]) return;
@@ -7935,6 +7937,9 @@ PLC.Logos = {
       if (!item) return { fase: 'ok' };
       if (!configurado()) { avisar('error', 'El envío automático no está configurado en este juego.'); return { fase: 'error' }; }
       let res = null;
+      const idReal = item.payload ? item.payload.id : (item.id || id);
+      const corte = item.payload ? item.payload.corte : item.corte;
+      const qEstado = (t) => Object.assign({ accion: 'estado', id: idReal, t }, corte ? { corte } : {});
       if (item.estado === 'PENDIENTE' || item.estado === 'ERROR') {
         avisar('procesando', 'Procesando resultados…');
         actualizarCola(id, { intentos: (item.intentos || 0) + 1, ultimo: Date.now() });
@@ -7942,7 +7947,7 @@ PLC.Logos = {
           res = await post(item.payload);
         } catch (e) {
           // ¿Llegó igual? Se consulta el estado antes de declarar el error.
-          try { const st = await get({ accion: 'estado', id, t: item.payload.token }); if (st && st.ok && st.estado) res = st; } catch (e2) {}
+          try { const st = await get(qEstado(item.payload.token)); if (st && st.ok && st.estado && st.estado !== 'NO_RECIBIDO') res = st; } catch (e2) {}
           if (!res) { actualizarCola(id, { estado: 'ERROR' }); avisar('error', 'Tus respuestas están guardadas en este dispositivo.'); return { fase: 'error' }; }
         }
         if (!res.ok) {
@@ -7952,7 +7957,7 @@ PLC.Logos = {
           avisar('rechazado', res.mensaje || 'El servidor rechazó los datos.'); return { fase: 'rechazado' };
         }
         // El servidor confirmó que guardó los resultados: se borran las respuestas del dispositivo.
-        const c = cola(); if (c[id]) { c[id] = { id, token: item.payload.token, estado: res.estado, creado: item.creado, resultado: res.resultado || null }; guardarCola(c); }
+        const c = cola(); if (c[id]) { c[id] = { id: idReal, corte: corte || null, token: item.payload.token, estado: res.estado, creado: item.creado, resultado: res.resultado || null }; guardarCola(c); }
       }
       // Esperar el PDF (si aún no estaba)
       let estado = res ? res.estado : cola()[id].estado, resultado = res ? res.resultado : cola()[id].resultado;
@@ -7960,11 +7965,11 @@ PLC.Logos = {
       for (let k = 0; estado !== 'PDF_GENERADO' && k < SONDEO_MAX; k++) {
         avisar('generando', 'Generando informe…', { detalle: 'Tus resultados ya están guardados en el servidor.' });
         await new Promise((ok) => setTimeout(ok, SONDEO_MS));
-        try { const st = await get({ accion: 'estado', id, t: tok }); if (st && st.ok) { estado = st.estado; resultado = st.resultado || resultado; } } catch (e) {}
+        try { const st = await get(qEstado(tok)); if (st && st.ok) { estado = st.estado; resultado = st.resultado || resultado; } } catch (e) {}
       }
       if (estado === 'PDF_GENERADO') {
         quitarDeCola(id);
-        PLC.registrar && PLC.registrar('envio_confirmado', { id });
+        PLC.registrar && PLC.registrar(corte ? 'avance_confirmado' : 'envio_confirmado', { id: idReal, corte: corte || null });
         avisar('ok', 'Informe enviado correctamente.', { resultado });
         return { fase: 'ok', resultado };
       }
@@ -7974,6 +7979,22 @@ PLC.Logos = {
     })();
     enCurso[id] = tarea;
     try { return await tarea; } finally { delete enCurso[id]; }
+  }
+
+  /* Informe de avance (al completar las etapas 2 y 4): se envía en segundo plano
+     y no cierra la evaluación. */
+  function enviarAvance(corte) {
+    const p = PLC.partida;
+    if (!configurado() || !p || p.cerrada || (PLC.configServidor && PLC.configServidor.avances === false)) return null;
+    const r = PLC.Evaluacion.actual();
+    const payload = construirPayload(p, r);
+    payload.tipo = 'avance'; payload.corte = corte;
+    payload.etapasCompletadas = payload.etapasCompletadas.filter((e) => e <= corte);
+    const k = encolar(payload);
+    return enviar(k, () => {}).then((res) => {
+      if (res && res.fase === 'ok' && PLC.ui && PLC.ui.toast) PLC.ui.toast('INFORME DE AVANCE ENVIADO A TU PROFESOR', 2400);
+      return res;
+    });
   }
 
   function cambiarCodigo(id, codigo) {
@@ -8002,7 +8023,7 @@ PLC.Logos = {
     window.addEventListener('online', () => procesarPendientes(onCambio));
   }
 
-  PLC.Envio = { configurado, url, cargarConfig, validarCodigo, construirPayload, encolar, enviar, cambiarCodigo, pendientes, procesarPendientes, iniciarReintentos, token, _cola: cola, PROTOCOLO };
+  PLC.Envio = { configurado, url, cargarConfig, validarCodigo, construirPayload, encolar, enviar, enviarAvance, cambiarCodigo, pendientes, procesarPendientes, iniciarReintentos, token, _cola: cola, PROTOCOLO };
 })();
 
 </script>
@@ -8942,6 +8963,8 @@ PLC.Logos = {
     if (primera) { p.etapasCompletadas.push(esc.etapa); PLC.registrar('etapa_completada', { etapa: esc.etapa, tiempo: Math.round(p.tiempoJuego / 1000) }); }
     p.avance = p.avance || {}; p.avance[esc.padre || mundo.id] = 1;
     guardarAhora();
+    // Fase 5: informe de avance al completar las etapas 2 y 4 (en segundo plano)
+    if (primera && (esc.etapa === 2 || esc.etapa === 4) && PLC.Envio && PLC.Envio.configurado()) PLC.Envio.enviarAvance(esc.etapa);
     PLC.audio.sfx('etapa');
     E.destellos(mundo, mundo.jugador.x + 6, mundo.jugador.y, ['#ffd23a', '#ff6a8a', '#7affa0', '#9ad8ff', '#ffffff'], 30);
     const items = mundo.entidades.filter((e) => e.tipo === 'item');
