@@ -7,7 +7,7 @@
      Pega entre las comillas la URL de implementación de Google Apps Script
      (la dirección que termina en /exec). No pegues aquí contraseñas.
      ===================================================================== */
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzzaDCHFLyubly3hc7jpoxmwDDE78FoO_pQt1J0AS8iiGFI0hyS3O9Oxd6qLQGR6gGTJg/exec";
+  const APPS_SCRIPT_URL = "PEGAR_AQUI_URL_DE_IMPLEMENTACION";
   /* Alternativa cómoda desde el celular: deja la línea anterior tal cual y pega
      la URL en el archivo pequeño «config.js» (se carga a continuación). */
 </script>
@@ -638,7 +638,7 @@ img[data-icono]{image-rendering:pixelated;width:calc(var(--e)*9px);height:calc(v
 (function () {
   'use strict';
   const PLC = (window.PLC = window.PLC || {});
-  PLC.VERSION = '1.0.0';
+  PLC.VERSION = '1.0.1';
 
   /* ---------- Configuración general del motor ---------- */
   PLC.CFG = {
@@ -9355,7 +9355,7 @@ PLC.Logos = {
     if (!/^[\p{L}' .-]+$/u.test(nom + ' ' + ape)) return 'El nombre y los apellidos solo pueden contener letras.';
     if (!curso) return 'Selecciona tu curso.';
     const cfg = PLC.configServidor || {};
-    if (PLC.Envio && PLC.Envio.configurado() && cfg.requiereCodigo !== false && !$('#rCodigo').value.trim()) return 'Escribe el código de la clase que te dio tu profesor.';
+    if (PLC.Envio && PLC.Envio.configurado() && cfg.requiereCodigo === true && !$('#rCodigo').value.trim()) return 'Escribe el código de la clase que te dio tu profesor.';
     return '';
   }
 
@@ -9364,7 +9364,7 @@ PLC.Logos = {
     $('#bNueva').onclick = () => {
       PLC.audio.sfx('confirmar');
       const g = PLC.verPartidaGuardada();
-      const ir = () => { $('#pTitulo').hidden = true; $('#pRegistro').hidden = false; $('#rError').textContent = ''; ['#rNombres', '#rApellidos', '#rCodigo'].forEach((s) => { $(s).value = ''; }); $('#rCodigoCaja').hidden = !(PLC.Envio && PLC.Envio.configurado() && (PLC.configServidor || {}).requiereCodigo !== false); setTimeout(() => $('#rNombres').focus(), 50); };
+      const ir = () => { $('#pTitulo').hidden = true; $('#pRegistro').hidden = false; $('#rError').textContent = ''; ['#rNombres', '#rApellidos', '#rCodigo'].forEach((s) => { $(s).value = ''; }); $('#rCodigoCaja').hidden = !(PLC.Envio && PLC.Envio.configurado() && (PLC.configServidor || {}).requiereCodigo === true); setTimeout(() => $('#rNombres').focus(), 50); };
       if (g && !g.cerrada) {
         ui.ventana('Nueva partida', '<p>Hay una partida guardada de <b>' + U.esc(iniciales(g.estudiante)) + '</b>. Si comienzas una nueva, la anterior se reemplazará en este dispositivo.</p>',
           [{ texto: 'Cancelar', accion: null }, { texto: 'Comenzar una nueva', primario: true, accion: ir }]);
@@ -9447,7 +9447,7 @@ PLC.Logos = {
     canvas = $('#pantalla');
     // Fase 5: configuración pública del docente y reintentos de envíos pendientes
     if (PLC.Envio && PLC.Envio.configurado()) {
-      PLC.Envio.cargarConfig().then(() => { const c = PLC.configServidor || {}; $('#rCodigoCaja').hidden = c.requiereCodigo === false; });
+      PLC.Envio.cargarConfig().then(() => { const c = PLC.configServidor || {}; $('#rCodigoCaja').hidden = c.requiereCodigo !== true; });
       PLC.Envio.iniciarReintentos(() => { if (modo === 'titulo') indicadorEnvios(); });
     }
     ctx = canvas.getContext('2d', { alpha: false });
