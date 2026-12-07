@@ -7,7 +7,7 @@ window.DDH_CONFIG = {
   // Dirección de la aplicación web de Google Apps Script.
   // Pégala entre las comillas; debe terminar en /exec.
   // Ejemplo: "https://script.google.com/macros/s/AKfycb.../exec"
-  urlServidor: "",
+  urlServidor: "https://script.google.com/macros/s/AKfycbzSc5e9cmfHRiXYpZSqssCyT14hTbRWSid-BrUAFOHa_GvZafEWQqZD6lEHVtLiwmQdyw/exec",
 
   // true: se puede elegir el modo práctica (sin informe).
   permitirPractica: true,
