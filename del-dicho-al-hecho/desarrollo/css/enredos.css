@@ -1,0 +1,176 @@
+/* =========================================================
+   Del dicho al hecho · enredos.css
+   Etapa 2 · Los enredos de Don Peiro: historietas animadas.
+   ========================================================= */
+
+.juego-enredos { width: min(1120px, 100%); margin: 0 auto; padding: 10px 10px 6px; }
+.juego-enredos.pasa { animation: enredo-pasa .5s ease; }
+@keyframes enredo-pasa { from { opacity: 0; transform: translateX(40px); } }
+.en-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 4px 0 12px; }
+.en-nivel { background: var(--crema); border: 2px solid var(--tinta); padding: 1px 10px; border-radius: 8px; font-weight: 700; font-size: .85rem; }
+
+/* ---------- Tira de viñetas ---------- */
+.en-tira { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 760px) {
+  .en-tira.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .en-tira.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) { .en-tira.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.en-vineta { aspect-ratio: 4 / 3; container-type: inline-size; box-shadow: 5px 5px 0 var(--tinta); }
+.en-vineta > svg.escenario { position: absolute; inset: 0; width: 100%; height: 100%; }
+.en-vineta.aparece { animation: vineta-entra .55s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes vineta-entra { from { opacity: 0; transform: translateX(46px) rotate(3deg) scale(.92); } }
+.en-tira .en-vineta:nth-child(odd) { transform: rotate(-.4deg); }
+.en-tira .en-vineta:nth-child(even) { transform: rotate(.4deg); }
+.en-num {
+  position: absolute; right: 6px; bottom: 6px; z-index: 7; width: 24px; height: 24px; display: grid; place-items: center;
+  background: var(--crema); border: 2px solid var(--tinta); border-radius: 50%; font-family: var(--f-titular); font-size: .78rem;
+}
+.en-cartucho { position: absolute; top: 5px; left: 5px; z-index: 6; max-width: 72%; font-size: clamp(10px, 3.3cqw, 14px); padding: .15em .5em; }
+
+/* Personajes */
+.en-actor { position: absolute; bottom: 1%; z-index: 2; }
+.en-actor svg { width: 100%; height: auto; overflow: visible; }
+.en-actor { margin-left: 0; translate: -50% 0; }
+.aparece .en-actor { animation: actor-aparece .45s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes actor-aparece { from { opacity: 0; scale: .7; } }
+.en-actor.an-salta { animation: actor-aparece .45s cubic-bezier(.2,1.4,.4,1) both, actor-salta .7s .5s ease-in-out 2; }
+@keyframes actor-salta { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16%); } 70% { transform: translateY(0) scaleY(.94); } }
+.en-actor.an-tiembla { animation: actor-aparece .45s both, actor-tiembla .16s .5s linear 10 alternate; }
+@keyframes actor-tiembla { from { transform: translateX(-1.5%) rotate(-1deg); } to { transform: translateX(1.5%) rotate(1deg); } }
+.en-actor.an-entra.pos-der, .en-actor.an-entra.pos-centro { animation: actor-entra-der .7s cubic-bezier(.2,1.2,.4,1) both; }
+.en-actor.an-entra.pos-izq { animation: actor-entra-izq .7s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes actor-entra-der { from { transform: translateX(120%) rotate(8deg); opacity: 0; } }
+@keyframes actor-entra-izq { from { transform: translateX(-120%) rotate(-8deg); opacity: 0; } }
+.en-actor.an-corre { animation: actor-corre 1.4s cubic-bezier(.4,0,.3,1) both; }
+@keyframes actor-corre { 0% { transform: translateX(-60%) rotate(-6deg); opacity: 0; } 30% { opacity: 1; } 70% { transform: translateX(10%) rotate(-8deg); } 100% { transform: none; } }
+.en-actor.an-cae { animation: actor-cae .8s .3s ease-in both; }
+@keyframes actor-cae { 0% { transform: translateY(-40%); } 70% { transform: translateY(0) scale(1.06, .9); } 100% { transform: none; } }
+
+/* Utilería */
+.en-objeto { position: absolute; z-index: 3; translate: -50% -50%; pointer-events: none; }
+.en-objeto .utileria { width: 100%; height: auto; overflow: visible; }
+.aparece .en-objeto { animation: objeto-aparece .4s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes objeto-aparece { from { scale: 0; } }
+.en-objeto.ob-flota { animation: objeto-aparece .4s both, ob-flota 1.8s .4s ease-in-out 4 alternate; }
+@keyframes ob-flota { to { transform: translateY(-14%) rotate(-6deg); } }
+.en-objeto.ob-gira { animation: objeto-aparece .4s both, ob-gira 2.4s .4s linear 2; }
+@keyframes ob-gira { to { transform: rotate(360deg); } }
+.en-objeto.ob-cae { animation: ob-cae .9s cubic-bezier(.5,0,.6,1.4) both; }
+@keyframes ob-cae { from { transform: translateY(-260%) rotate(-30deg); opacity: 0; } 60% { opacity: 1; } }
+.en-objeto.ob-vuela { animation: ob-vuela 1.6s ease-out both; }
+@keyframes ob-vuela { from { transform: translate(-200%, 120%) rotate(-40deg) scale(.6); opacity: 0; } 40% { opacity: 1; } }
+.en-objeto.ob-rebota { animation: objeto-aparece .4s both, ob-rebota .7s .4s cubic-bezier(.3,0,.6,1) 6 alternate; }
+@keyframes ob-rebota { to { transform: translateY(-40%) rotate(20deg); } }
+.en-objeto.ob-entra { animation: ob-entra .7s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes ob-entra { from { transform: translateX(80%) scale(.4); opacity: 0; } }
+.en-objeto.ob-tiembla { animation: objeto-aparece .4s both, actor-tiembla .14s .4s linear 10 alternate; }
+.en-objeto.ob-salta { animation: objeto-aparece .4s both, actor-salta .8s .4s ease-in-out 3; }
+
+/* Globos */
+.en-globo {
+  position: absolute; top: 13%; z-index: 5;
+  max-width: 60%; padding: .4em .65em; border-radius: 18px;
+  font-size: clamp(10.5px, 3.6cqw, 15.5px); line-height: 1.25;
+  animation: globo-entra .4s cubic-bezier(.2,1.6,.4,1) both;
+}
+.en-globo.dos { max-width: 47%; }
+.en-globo.en-g-izq { left: 3%; transform-origin: 20% 100%; }
+.en-globo.en-g-der { right: 3%; transform-origin: 80% 100%; }
+.en-globo.en-g-centro { left: 50%; translate: -50% 0; transform-origin: 50% 100%; top: 9%; }
+.en-globo.en-g-izq.dos ~ .en-globo.en-g-der.dos { top: 24%; }
+.en-globo::before { content: ""; position: absolute; bottom: -20px; border: 10px solid transparent; border-top: 20px solid var(--tinta); border-bottom: 0; }
+.en-globo::after { content: ""; position: absolute; bottom: -14px; border: 7px solid transparent; border-top: 15px solid #FFFDF6; border-bottom: 0; }
+.en-g-izq::before { left: 24%; } .en-g-izq::after { left: calc(24% + 3px); }
+.en-g-der::before { right: 24%; } .en-g-der::after { right: calc(24% + 3px); }
+.en-g-centro::before { left: calc(50% - 10px); } .en-g-centro::after { left: calc(50% - 7px); }
+.en-globo.pensamiento { border-radius: 50% / 46%; padding: .6em .9em; font-style: italic; }
+.en-globo.pensamiento::before { width: 12px; height: 12px; border: 3px solid var(--tinta); border-radius: 50%; background: #FFFDF6; bottom: -16px; }
+.en-globo.pensamiento::after { width: 7px; height: 7px; border: 2.5px solid var(--tinta); border-radius: 50%; background: #FFFDF6; bottom: -27px; }
+.en-g-izq.pensamiento::after { left: calc(24% - 8px); }
+.en-g-der.pensamiento::after { right: calc(24% - 8px); }
+
+.en-ono { position: absolute; z-index: 6; right: 2%; top: 30%; width: 32%; animation: ono-portada .55s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; }
+
+/* Botón para seguir */
+.en-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 14px 0 6px; }
+
+/* ---------- Pregunta y alternativas ---------- */
+.en-pregunta {
+  margin-top: 16px; padding: 14px 12px;
+  background: var(--crema); border: 4px solid var(--tinta); border-radius: 12px; box-shadow: 6px 6px 0 var(--tinta);
+}
+.en-pregunta.aparece { animation: vineta-entra .5s cubic-bezier(.2,1.2,.4,1) both; }
+.en-preg-titulo { margin: 0 0 12px; font-family: var(--f-titular); font-size: clamp(1rem, 3.8vw, 1.3rem); text-transform: uppercase; line-height: 1.15; text-align: center; }
+.en-alternativas { display: grid; gap: 10px; }
+@media (min-width: 760px) { .en-alternativas { grid-template-columns: 1fr 1fr; } }
+.en-alt { position: relative; font-size: 1rem; font-style: italic; }
+.en-alt:disabled { cursor: default; }
+.en-alt.elegida { background: var(--amarillo); transform: translateX(3px) rotate(-.4deg); }
+.en-alt.correcta { background: #CFE8B8; }
+.en-alt.correcta::before { background: var(--verde); }
+.en-alt.revelada { animation: revelada 1s ease-in-out 3; }
+@keyframes revelada { 50% { box-shadow: 0 0 0 5px var(--verde), 4px 4px 0 var(--tinta); } }
+.en-alt.incorrecta { background: #F6D5CF; opacity: .8; }
+.en-alt.incorrecta::before { background: var(--rojo); }
+.en-alt.eliminada { background: #DDD6C8; opacity: .55; text-decoration: line-through; }
+.en-alt.sol-docente { outline: 4px dashed var(--rojo); outline-offset: 3px; }
+.en-sello {
+  position: absolute; right: 8px; top: -12px; padding: 0 8px;
+  border: 3px double currentColor; border-radius: 6px; background: rgba(255,255,255,.9);
+  font-family: var(--f-titular); font-style: normal; font-size: .85rem;
+  transform: rotate(-8deg); animation: sello-golpe .42s cubic-bezier(.2,1.4,.4,1) both;
+}
+.en-sello.ok { color: #2F7A2A; }
+.en-sello.mal { color: var(--rojo); }
+.en-tijera { position: absolute; right: 10px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; }
+.en-intentos-txt { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+
+/* ---------- Viñeta explicativa ---------- */
+.en-explicacion { margin: 18px auto 0; width: min(760px, 100%); display: grid; gap: 10px; }
+.en-explicacion.aparece { animation: vineta-entra .6s cubic-bezier(.2,1.2,.4,1) both; }
+.en-explica { aspect-ratio: 16 / 10; }
+.en-velo { position: absolute; inset: 0; z-index: 1; background: rgba(255,248,230,.5); }
+.en-don { position: absolute; left: 1%; bottom: 0; width: 34%; z-index: 3; }
+.en-globo-don {
+  position: absolute; z-index: 5; right: 3%; top: 12%; width: 60%;
+  font-size: clamp(11px, 3.4cqw, 16px); padding: .5em .75em; border-radius: 18px;
+  animation: globo-entra .45s .3s cubic-bezier(.2,1.6,.4,1) both;
+}
+.en-globo-don.cola-izq::before { bottom: 22px; }
+.en-globo-don.cola-izq::after { bottom: 25px; }
+.en-refran {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 14px;
+  background: var(--amarillo); border: 3px solid var(--tinta); border-radius: 10px; box-shadow: 4px 4px 0 var(--tinta);
+  transform: rotate(-.6deg);
+}
+.en-refran strong { font-size: 1.1rem; font-style: italic; }
+.en-refran span { font-weight: 700; }
+
+.en-acciones.fija {
+  position: sticky; bottom: var(--alto-dialogo, 110px); z-index: 20;
+  margin: 12px auto 4px; width: fit-content; max-width: 100%;
+  padding: 6px 10px; background: rgba(255,248,230,.92); border: 3px solid var(--tinta); border-radius: 14px; box-shadow: 4px 4px 0 var(--tinta);
+}
+
+/* Que lo importante nunca quede detrás del diálogo de Don Peiro */
+.en-vineta, .en-pregunta, .en-acciones, .en-explicacion { scroll-margin-bottom: calc(var(--alto-dialogo, 110px) + 14px); scroll-margin-top: 130px; }
+.en-acciones { scroll-margin-bottom: calc(var(--alto-dialogo, 110px) + 10px); }
+.en-globo-don { top: 8%; }
+
+
+/* =========================================================
+   Fluidez: lo que se mueve va en su propia capa gráfica, así
+   el trazo a mano se dibuja una sola vez y luego solo se desplaza.
+   ========================================================= */
+.en-vineta.aparece { will-change: transform, opacity; }
+.en-actor, .en-objeto { will-change: transform, translate, scale; backface-visibility: hidden; }
+.en-vineta.quieta { will-change: auto; }
+.en-vineta.quieta .en-actor, .en-vineta.quieta .en-objeto { will-change: auto; }
+.en-vineta { contain: layout paint; }
+
+/* Modo liviano (equipos lentos o elegido en Pausa) */
+.liviano .en-actor g[filter], .liviano .en-objeto g[filter], .liviano .despedida-don g[filter] { filter: none; }
+.liviano .en-vineta.aparece { animation-name: vineta-entra-liviana; }
+@keyframes vineta-entra-liviana { from { opacity: 0; transform: translateX(30px); } }
