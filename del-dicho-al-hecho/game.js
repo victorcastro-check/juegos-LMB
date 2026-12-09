@@ -18,7 +18,7 @@
     profesor: "Prof. Víctor Castro",
     asignatura: "Lengua y Literatura",
     nivel: "1° Medio",
-    cursos: ["1° Medio A", "1° Medio B", "1° Medio C", "1° Medio D", "1° Medio E", "1° Medio F"],
+    cursos: ["7° Básico", "8° Básico","1° Medio A", "1° Medio B", "1° Medio C", "1° Medio D", "1° Medio E", "1° Medio F"],
     vidasIniciales: 3,
     vidasMax: 5,
     monedasIniciales: 0,
