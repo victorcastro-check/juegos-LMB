@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Crónicas marcianas · Museo literario interactivo · Liceo Manuel Bulnes</title>
+  <meta name="description" content="Realidad aumentada literaria: el cubo de Crónicas marcianas cobra vida.">
+  <meta name="theme-color" content="#140f2b">
+  <link rel="icon" href="assets/graficos/destello.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./libs/three/three.module.js",
+      "three/addons/": "./libs/three/addons/",
+      "mindar-image-three": "./libs/mindar-image-three.prod.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- PORTADA -->
+  <main id="portada">
+    <div class="estrellas" aria-hidden="true"></div>
+    <div class="planeta" aria-hidden="true"></div>
+    <header class="encabezado">
+      <p class="liceo">Liceo Manuel Bulnes</p>
+      <p class="museo">Museo literario interactivo</p>
+      <h1>Crónicas<br>marcianas</h1>
+      <p class="autor">Ray Bradbury · Cubo literario de 1° medio</p>
+    </header>
+
+    <section class="tarjeta">
+      <ol class="pasos">
+        <li>Toca <strong>Dar vida al cubo</strong> y permite el uso de la cámara.</li>
+        <li>Enfoca la cara del cubo donde está el marciano.</li>
+        <li>Sube el volumen: el marciano tiene algo que decirte.</li>
+      </ol>
+      <button id="btn-ar" class="btn principal" type="button">🚀 Dar vida al cubo</button>
+      <button id="btn-sin-camara" class="btn secundario" type="button">🪐 Ver sin cámara</button>
+      <p id="aviso-compat" class="aviso" hidden>Este navegador no permite usar la cámara aquí (se necesita HTTPS). Puedes usar la modalidad sin cámara.</p>
+      <p class="privacidad">🔒 La cámara se procesa solo dentro de tu celular. No se graban ni se envían imágenes.</p>
+    </section>
+    <footer class="creditos">
+      Ilustración original: Anaís Escalona y Nayareth Morales · 1° medio<br>
+      <a href="qr.html">Generador de código QR (docentes)</a>
+    </footer>
+  </main>
+
+  <!-- EXPERIENCIA -->
+  <div id="contenedor-ar"></div>
+  <div id="hud" hidden>
+    <div class="hud-superior">
+      <div class="hud-titulo"><span>Liceo Manuel Bulnes · Museo literario interactivo</span><strong>Crónicas marcianas</strong></div>
+      <button id="btn-sonido" class="btn-icono" type="button" aria-label="Silenciar">🔊</button>
+      <button id="btn-salir" class="btn-icono" type="button" aria-label="Salir">✕</button>
+    </div>
+    <div id="estado" class="globo"></div>
+    <div id="guia" class="guia">
+      <div class="mira" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p id="guia-texto">Enfoca la cara del cubo con el marciano</p>
+    </div>
+    <div id="subtitulos" aria-live="polite"></div>
+    <button id="btn-repetir" class="btn-repetir" type="button" hidden>🔁 Repetir narración</button>
+    <nav id="menu-paneles" aria-label="Contenidos"></nav>
+  </div>
+
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="holograma">
+      <div class="holo-cabecera">
+        <h2 id="modal-titulo"></h2>
+        <button id="modal-cerrar" class="btn-icono" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="modal-cuerpo"></div>
+    </div>
+  </div>
+
+  <div id="error" class="modal" hidden>
+    <div class="holograma">
+      <h2>No pudimos encender la cámara</h2>
+      <p id="error-texto"></p>
+      <button id="btn-error-sin-camara" class="btn principal" type="button">Usar modalidad sin cámara</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generador de QR · Crónicas marcianas · Liceo Manuel Bulnes</title>
+  <link rel="icon" href="assets/graficos/destello.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: "Bungee"; src: url(fonts/bungee-latin-400-normal.woff2) format("woff2"); }
+    @font-face { font-family: "Space Grotesk"; src: url(fonts/space-grotesk-latin-600-normal.woff2) format("woff2"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+    body { margin: 0; min-height: 100vh; font-family: "Space Grotesk", system-ui, sans-serif; color: #fff4d8;
+      background: radial-gradient(120% 70% at 50% 0%, #3a2a78, #241a4a 40%, #140f2b 80%); }
+    main { max-width: 980px; margin: 0 auto; padding: 24px 18px 40px; display: grid; gap: 22px; grid-template-columns: 1fr; }
+    @media (min-width: 820px) { main { grid-template-columns: 1fr 1fr; align-items: start; } }
+    h1 { font-family: "Bungee", sans-serif; font-weight: 400; margin: 0 0 4px; font-size: 1.7rem; text-shadow: 2px 2px 0 #e0583a; }
+    .sub { margin: 0 0 16px; color: #7ffcff; letter-spacing: .12em; text-transform: uppercase; font-size: .78rem; }
+    label { display: block; font-weight: 700; margin: 14px 0 6px; }
+    input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 2px solid #7ffcff; background: rgba(0,0,0,.35); color: #fff; font: 600 1rem "Space Grotesk", sans-serif; }
+    .fila { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button, a.btn { border: 0; border-radius: 12px; padding: 12px 16px; font: 700 1rem "Space Grotesk", sans-serif; cursor: pointer; text-decoration: none; }
+    .primario { background: #e0583a; color: #fff; box-shadow: 0 4px 0 #8e2a1d; }
+    .sec { background: transparent; color: #7ffcff; border: 2px solid #7ffcff !important; }
+    .ayuda { font-size: .85rem; line-height: 1.5; opacity: .85; }
+    code { background: rgba(255,255,255,.1); padding: 1px 6px; border-radius: 6px; }
+    .vista { background: rgba(255,255,255,.06); border-radius: 18px; padding: 14px; text-align: center; }
+    .vista svg { width: 100%; max-width: 420px; height: auto; box-shadow: 0 10px 40px rgba(0,0,0,.4); border-radius: 18px; }
+    #aviso { color: #ffd27a; font-weight: 600; min-height: 1.2em; }
+    a { color: #ffd27a; }
+  </style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Generador de QR</h1>
+    <p class="sub">Crónicas marcianas · Liceo Manuel Bulnes</p>
+    <label for="url">Dirección definitiva en GitHub Pages</label>
+    <input id="url" type="url" inputmode="url" spellcheck="false" value="https://victorcastro-check.github.io/juegos-LMB/cubo-cronicas-marcianas/">
+    <div class="fila">
+      <button class="sec" id="actual" type="button">Usar la dirección de esta página</button>
+    </div>
+    <p id="aviso"></p>
+    <div class="fila">
+      <button class="primario" id="png" type="button">⬇ Descargar PNG</button>
+      <button class="primario" id="svg" type="button">⬇ Descargar SVG</button>
+      <button class="sec" id="probar" type="button">Abrir dirección</button>
+    </div>
+    <p class="ayuda">La dirección debe empezar con <code>https://</code> (la cámara no funciona sin HTTPS). El PNG sale en alta resolución (1800 × 2400 px), listo para imprimir en tamaño carta o media carta. El SVG es vectorial: se puede ampliar sin perder calidad.</p>
+    <p class="ayuda">Imprime el QR y pégalo junto al cubo. Escanéalo una vez con tu celular para comprobar que abre la página correcta.</p>
+    <p class="ayuda"><a href="index.html">← Volver a la experiencia</a></p>
+  </section>
+  <section class="vista" id="vista" aria-label="Vista previa"></section>
+</main>
+
+<script src="libs/qrcode.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const W = 600, H = 800, QR = 330, QX = (W - QR) / 2, QY = 168;
+  const TXT = {
+    t1: 'ESCANEA Y DA VIDA', t1b: 'AL CUBO',
+    t2: 'Crónicas marcianas', t3: 'Realidad aumentada literaria', t4: 'Liceo Manuel Bulnes'
+  };
+  const C = { fondo: '#fff4d8', tinta: '#1d1640', marte: '#d9452b', oro: '#e7a83a', cian: '#2aa6b8' };
+
+  function matriz(url) {
+    const q = qrcode(0, 'Q');
+    q.addData(unescape(encodeURIComponent(url)), 'Byte'); // UTF-8 seguro
+    q.make();
+    const n = q.getModuleCount(), m = [];
+    for (let r = 0; r < n; r++) { m.push([]); for (let c = 0; c < n; c++) m[r].push(q.isDark(r, c)); }
+    return m;
+  }
+
+  let fuentesB64 = null;
+  async function fuentesEmbebidas() {
+    if (fuentesB64) return fuentesB64;
+    const leer = async u => { const b = await (await fetch(u)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
+    try {
+      const [b, s] = await Promise.all([leer('fonts/bungee-latin-400-normal.woff2'), leer('fonts/space-grotesk-latin-700-normal.woff2')]);
+      fuentesB64 = `@font-face{font-family:"Bungee";src:url(${b}) format("woff2");}@font-face{font-family:"Space Grotesk";font-weight:700;src:url(${s}) format("woff2");}`;
+    } catch (e) { fuentesB64 = ''; }
+    return fuentesB64;
+  }
+
+  function construirSVG(url, estilos = '') {
+    const m = matriz(url), n = m.length, cel = QR / (n + 8), off = cel * 4;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) d += `M${(QX + off + c * cel).toFixed(2)},${(QY + off + r * cel).toFixed(2)}h${cel.toFixed(2)}v${cel.toFixed(2)}h-${cel.toFixed(2)}z`;
+    const T = "font-family:Bungee,'Arial Black',Impact,sans-serif";
+    const S = "font-family:'Space Grotesk','Trebuchet MS',Arial,sans-serif;font-weight:700";
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<style>${estilos}</style>
+<rect width="${W}" height="${H}" rx="28" fill="${C.fondo}"/>
+<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="20" fill="none" stroke="${C.tinta}" stroke-width="6"/>
+<rect x="26" y="26" width="${W - 52}" height="${H - 52}" rx="14" fill="none" stroke="${C.oro}" stroke-width="2.5" stroke-dasharray="10 7"/>
+<g opacity=".9">
+  <circle cx="530" cy="300" r="24" fill="${C.marte}"/><ellipse cx="530" cy="300" rx="44" ry="11" fill="none" stroke="${C.tinta}" stroke-width="3.5" transform="rotate(-18 530 300)"/>
+  <path d="M66,260 l6,-20 6,20 20,6 -20,6 -6,20 -6,-20 -20,-6z" fill="${C.oro}"/>
+  <circle cx="118" cy="140" r="4" fill="${C.cian}"/><circle cx="478" cy="160" r="3.5" fill="${C.cian}"/><circle cx="60" cy="610" r="4" fill="${C.oro}"/>
+  <path d="M0,${H - 120} C120,${H - 160} 240,${H - 110} 360,${H - 140} C450,${H - 162} 530,${H - 130} ${W},${H - 150} L${W},${H - 28} Q${W},${H} ${W - 28},${H} L28,${H} Q0,${H} 0,${H - 28}z" fill="${C.marte}" opacity=".18"/>
+</g>
+<text x="${W / 2}" y="92" text-anchor="middle" style="${T}" font-size="38" fill="${C.tinta}">${TXT.t1}</text>
+<text x="${W / 2}" y="140" text-anchor="middle" style="${T}" font-size="38" fill="${C.marte}">${TXT.t1b}</text>
+<rect x="${QX - 6}" y="${QY - 6}" width="${QR + 12}" height="${QR + 12}" rx="18" fill="#fff" stroke="${C.tinta}" stroke-width="5"/>
+<path d="${d}" fill="${C.tinta}"/>
+<text x="${W / 2}" y="${QY + QR + 78}" text-anchor="middle" style="${T}" font-size="44" fill="${C.marte}" stroke="${C.tinta}" stroke-width="1.2">${TXT.t2}</text>
+<text x="${W / 2}" y="${QY + QR + 124}" text-anchor="middle" style="${S}" font-size="26" fill="${C.tinta}">${TXT.t3}</text>
+<line x1="170" y1="${QY + QR + 150}" x2="430" y2="${QY + QR + 150}" stroke="${C.oro}" stroke-width="3"/>
+<text x="${W / 2}" y="${QY + QR + 190}" text-anchor="middle" style="${S}" font-size="24" letter-spacing="3" fill="${C.tinta}">${TXT.t4.toUpperCase()}</text>
+</svg>`;
+  }
+
+  function valida(url) {
+    try { const u = new URL(url); return u.protocol === 'https:' ? '' : 'Ojo: la dirección debería comenzar con https:// para que la cámara funcione.'; }
+    catch (e) { return 'Escribe una dirección completa, por ejemplo https://usuario.github.io/repositorio/carpeta/'; }
+  }
+
+  function refrescar() {
+    const url = $('#url').value.trim();
+    $('#aviso').textContent = valida(url);
+    if (!url) { $('#vista').innerHTML = ''; return; }
+    $('#vista').innerHTML = construirSVG(url);
+  }
+
+  function descargar(blob, nombre) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  $('#svg').addEventListener('click', async () => {
+    const svg = construirSVG($('#url').value.trim(), await fuentesEmbebidas());
+    descargar(new Blob([svg], { type: 'image/svg+xml' }), 'QR-Cronicas-marcianas-LMB.svg');
+  });
+
+  $('#png').addEventListener('click', async () => {
+    await document.fonts.ready;
+    const svg = construirSVG($('#url').value.trim(), await fuentesEmbebidas());
+    const img = new Image();
+    img.onload = () => {
+      const k = 3, c = document.createElement('canvas'); c.width = W * k; c.height = H * k;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => descargar(b, 'QR-Cronicas-marcianas-LMB.png'), 'image/png');
+    };
+    img.onerror = () => alert('No se pudo generar el PNG en este navegador. Prueba con Chrome o descarga el SVG.');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+
+  $('#actual').addEventListener('click', () => {
+    $('#url').value = new URL('./', location.href).href; refrescar();
+  });
+  $('#probar').addEventListener('click', () => window.open($('#url').value.trim(), '_blank', 'noopener'));
+  $('#url').addEventListener('input', refrescar);
+  document.fonts.ready.then(refrescar);
+  refrescar();
+})();
+</script>
+</body>
+</html>
