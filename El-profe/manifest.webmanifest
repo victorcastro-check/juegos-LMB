@@ -1,0 +1,19 @@
+{
+  "name": "El Profe",
+  "short_name": "El Profe",
+  "description": "Ayuda al profe a licenciar a 100 alumnos antes de quedar pelado o de que los repitentes lleguen al techo.",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#16251b",
+  "theme_color": "#14261c",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
