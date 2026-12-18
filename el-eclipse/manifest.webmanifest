@@ -1,0 +1,19 @@
+{
+  "name": "El Eclipse – Videojuego",
+  "short_name": "El Eclipse",
+  "description": "Videojuego por etapas a partir del cuento «El eclipse» de Augusto Monterroso: comprensión literal, vocabulario y comprensión inferencial.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1710",
+  "theme_color": "#4a3a26",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
